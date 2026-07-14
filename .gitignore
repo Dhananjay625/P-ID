@@ -1,0 +1,96 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# CONFIDENTIAL CLIENT MATERIAL — NEVER COMMIT
+#
+# This repository is PUBLIC. The working tree contains proprietary Client P&ID
+# drawings (Client Project Development), the manager-supplied example P&ID and its
+# ground-truth register, and third-party reference material (the Kimray guide).
+# None of it may be published.
+#
+# The rules below are deliberately BLANKET rules by file extension, not a list of
+# known paths. The drawings exist in at least three separate directories and are
+# also embedded in UI screenshots and debug crops — an allowlist of known
+# locations would eventually miss one. Excluding the file TYPES outright means a
+# new copy dropped in a new folder is still ignored by default.
+#
+# If you ever need to commit a document, add a narrow `!` exception below and be
+# certain it contains no client data.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Documents and drawings, anywhere in the tree.
+*.pdf
+*.xlsx
+*.xls
+*.docx
+*.doc
+*.csv
+*.mp4
+
+# The document folders themselves, belt-and-braces alongside the rules above.
+P&ID data extraction/
+extractiq/document-library/
+extractiq/llm-lab/pids/
+extractiq/llm-lab/context/
+
+# Rendered pages, tiles and OCR artifacts derived from the drawings — these ARE
+# the drawings, just rasterised.
+extractiq/data/
+**/renders/
+**/rendered-pages/
+tmp_verify_*/
+
+# Fine-tuning corpora built FROM the drawings. context_bundle.json,
+# context_corpus.jsonl and seed_sft.jsonl were each verified to contain "CLIENT PROJECT"
+# and Client drawing numbers — they are client data in a different file format, and
+# excluding only the source PDFs would have published the same content as text.
+local-model-lab/datasets/
+*.jsonl
+
+# Local git history of the embedded extractiq repo. Its single commit contains the
+# Client drawings, so it must never be pushed to a public remote.
+**/.git.disabled/
+
+# UI screenshots: every canvas/register shot shows a live Client drawing (verified —
+# canvas-highlights.png is drawing DOC-01062 with Client's title block).
+# Brand assets are fine; nothing else in here is.
+extractiq/docs/assets/*.png
+!extractiq/docs/assets/extractiq-logo-transparent.png
+!extractiq/docs/assets/extractiq-mark.png
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SECRETS
+# ─────────────────────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Dependencies, build output, caches
+# ─────────────────────────────────────────────────────────────────────────────
+node_modules/
+.venv/
+.venv-*/
+**/.venv/
+dist/
+build/
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+
+# Model binaries — fetched separately, see extractiq/README.md
+**/onnx-models/
+
+# Local databases and logs
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log
+
+# Agent / editor tooling
+.claude-flow/
+.understand-anything/
+.codex/
+.claude/settings.local.json
+
+# OS / Office cruft
+.DS_Store
+~$*

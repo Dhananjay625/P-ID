@@ -1,0 +1,23 @@
+{
+  "default_model_id": "Qwen/Qwen2.5-VL-7B-Instruct",
+  "large_hardware_model_id": "Qwen/Qwen3-VL-8B-Instruct",
+  "ocr_candidate": "PaddlePaddle/PaddleOCR-VL",
+  "project_root": "..",
+  "context_sources": [
+    "../P&ID data extraction",
+    "../P&ID_AI_High_Level_Project_Plan.md",
+    "../P&ID_AI_High_Level_Project_Plan.docx",
+    "../extractiq/README.md",
+    "../extractiq/server/index.js"
+  ],
+  "current_openai_server": "../extractiq/server/index.js",
+  "outputs": {
+    "context_bundle": "datasets/context_bundle.json",
+    "context_corpus": "datasets/context_corpus.jsonl",
+    "source_manifest": "datasets/source_manifest.json",
+    "openai_prompt_template": "datasets/openai_prompt_template.md",
+    "prompt_docx_context": "datasets/prompt_docx_context.md",
+    "extraction_schema_source": "datasets/extraction_schema_source.js",
+    "seed_sft": "datasets/seed_sft.jsonl"
+  }
+}

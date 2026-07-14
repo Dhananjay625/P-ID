@@ -1,0 +1,29 @@
+# Dependencies / build output
+node_modules/
+.venv-ocr/
+dist/
+*.tsbuildinfo
+
+# Secrets — never commit. NOTE: .env.example must contain EMPTY values only.
+.env
+.env.*
+!.env.example
+
+# Local data: SQLite DB, page renders, OCR artifacts
+data/
+*.log
+
+# OCR model binaries (~10MB) — fetched separately, see README
+server/scripts/onnx-models/
+
+# Throwaway debug/audit artifacts
+tmp_verify_*/
+
+# Agent/editor tooling caches
+.claude-flow/
+.understand-anything/
+.codex/
+
+# OS / Office cruft
+.DS_Store
+~$*

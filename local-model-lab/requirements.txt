@@ -1,0 +1,21 @@
+# Core data preparation
+pypdf>=6.0.0
+Pillow>=11.0.0
+datasets>=4.0.0
+PyMuPDF>=1.26.0
+
+# Local/private VLM inference and fine-tuning stack.
+# Install PyTorch for the target CUDA machine first if needed:
+# https://pytorch.org/get-started/locally/
+torch
+torchvision
+transformers>=4.57.0
+accelerate>=1.11.0
+qwen-vl-utils>=0.0.14
+peft>=0.18.0
+trl>=0.25.0
+safetensors>=0.7.0
+
+# Optional API wrapper for later isolated testing.
+fastapi>=0.120.0
+uvicorn[standard]>=0.38.0

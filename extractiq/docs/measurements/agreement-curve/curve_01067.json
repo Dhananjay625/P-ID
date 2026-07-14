@@ -1,0 +1,1224 @@
+{
+ "label": "01067",
+ "candidates": 70,
+ "K": 8,
+ "wallMs": 66821,
+ "runs": [
+  {
+   "run": 1,
+   "label": "01067",
+   "candidates": 70,
+   "aiResults": 69,
+   "registerRows": 22,
+   "untraceable": 0,
+   "elapsedMs": 62766,
+   "observed": [
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-38",
+     "tag": "007102.550.0.VA.001",
+     "category": "valve",
+     "confidence": 99
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-5",
+     "tag": "007102.550.0.PB.001.A/B",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-26",
+     "tag": "007102.550.0.VA.001",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-25",
+     "tag": "007102.550.0.XX.001",
+     "category": "equipment",
+     "confidence": 97
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-17",
+     "tag": "007102.550.0.XX.001",
+     "category": "annotation",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-41",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-21",
+     "tag": "NOTE12",
+     "category": "annotation",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-1-1-118",
+     "tag": "007102.550.0.PB.001.A",
+     "category": "equipment",
+     "confidence": 72
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-12",
+     "tag": "NOTE15",
+     "category": "annotation",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-10",
+     "tag": "NOTE17",
+     "category": "annotation",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-11",
+     "tag": "NOTE19",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 94
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-6",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 93
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "NOTE13",
+     "category": "annotation",
+     "confidence": 91
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-20",
+     "tag": "NOTE10",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-24",
+     "tag": "50.0.AB.037",
+     "category": "pipeline",
+     "confidence": 89
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "550.0.RC.002",
+     "category": "pipeline",
+     "confidence": 88
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "02.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-2-1-65",
+     "tag": "02.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 91
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-8",
+     "tag": "NOTE702",
+     "category": "annotation",
+     "confidence": 79
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-14",
+     "tag": "50.0.AB.037",
+     "category": "pipeline",
+     "confidence": 76
+    },
+    {
+     "candidateId": "cand-region-doc-1781362288643-zr1of4dt-1-title",
+     "tag": "",
+     "category": "title_block",
+     "confidence": 94
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "label": "01067",
+   "candidates": 70,
+   "aiResults": 69,
+   "registerRows": 22,
+   "untraceable": 0,
+   "elapsedMs": 62290,
+   "observed": [
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-38",
+     "tag": "007102.550.0.VA.001",
+     "category": "valve",
+     "confidence": 99
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-5",
+     "tag": "007102.550.0.PB.001.A/B",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-26",
+     "tag": "007102.550.0.VA.001",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-25",
+     "tag": "007102.550.0.XX.001",
+     "category": "equipment",
+     "confidence": 97
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-17",
+     "tag": "007102.550.0.XX.001",
+     "category": "annotation",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-41",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-21",
+     "tag": "NOTE12",
+     "category": "annotation",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-1-1-118",
+     "tag": "007102.550.0.PB.001.A",
+     "category": "equipment",
+     "confidence": 72
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-12",
+     "tag": "NOTE15",
+     "category": "annotation",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-10",
+     "tag": "NOTE17",
+     "category": "annotation",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-11",
+     "tag": "NOTE19",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 94
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-6",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 93
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "NOTE13",
+     "category": "annotation",
+     "confidence": 91
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-20",
+     "tag": "NOTE10",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-24",
+     "tag": "50.0.AB.037",
+     "category": "pipeline",
+     "confidence": 89
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "550.0.RC.002",
+     "category": "pipeline",
+     "confidence": 88
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "02.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-2-1-65",
+     "tag": "02.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 91
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-8",
+     "tag": "NOTE702",
+     "category": "annotation",
+     "confidence": 79
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-14",
+     "tag": "50.0.AB.037",
+     "category": "pipeline",
+     "confidence": 76
+    },
+    {
+     "candidateId": "cand-region-doc-1781362288643-zr1of4dt-1-title",
+     "tag": "",
+     "category": "title_block",
+     "confidence": 94
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "label": "01067",
+   "candidates": 70,
+   "aiResults": 69,
+   "registerRows": 22,
+   "untraceable": 0,
+   "elapsedMs": 62350,
+   "observed": [
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-38",
+     "tag": "007102.550.0.VA.001",
+     "category": "valve",
+     "confidence": 99
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-5",
+     "tag": "007102.550.0.PB.001.A/B",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-26",
+     "tag": "007102.550.0.VA.001",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-25",
+     "tag": "007102.550.0.XX.001",
+     "category": "equipment",
+     "confidence": 97
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-17",
+     "tag": "007102.550.0.XX.001",
+     "category": "annotation",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-41",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-21",
+     "tag": "NOTE12",
+     "category": "annotation",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-1-1-118",
+     "tag": "007102.550.0.PB.001.A",
+     "category": "equipment",
+     "confidence": 72
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-12",
+     "tag": "NOTE15",
+     "category": "annotation",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-10",
+     "tag": "NOTE17",
+     "category": "annotation",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-11",
+     "tag": "NOTE19",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 94
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-6",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 93
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "NOTE13",
+     "category": "annotation",
+     "confidence": 91
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-20",
+     "tag": "NOTE10",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-24",
+     "tag": "50.0.AB.037",
+     "category": "pipeline",
+     "confidence": 89
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "550.0.RC.002",
+     "category": "pipeline",
+     "confidence": 88
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "02.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-2-1-65",
+     "tag": "02.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 91
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-8",
+     "tag": "NOTE702",
+     "category": "annotation",
+     "confidence": 79
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-14",
+     "tag": "50.0.AB.037",
+     "category": "pipeline",
+     "confidence": 76
+    },
+    {
+     "candidateId": "cand-region-doc-1781362288643-zr1of4dt-1-title",
+     "tag": "",
+     "category": "title_block",
+     "confidence": 94
+    }
+   ]
+  },
+  {
+   "run": 4,
+   "label": "01067",
+   "candidates": 70,
+   "aiResults": 70,
+   "registerRows": 28,
+   "untraceable": 0,
+   "elapsedMs": 64246,
+   "observed": [
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-38",
+     "tag": "007102.550.0.VA.001",
+     "category": "unknown",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-5",
+     "tag": "007102.550.0.PB.001.A/B",
+     "category": "equipment",
+     "confidence": 99
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-26",
+     "tag": "007102.550.0.VA.001",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-25",
+     "tag": "007102.550.0.XX.001",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-17",
+     "tag": "007102.550.0.XX.001",
+     "category": "annotation",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-41",
+     "tag": "007102.550.0.PB.001.B",
+     "category": "valve",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-13",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 94
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-21",
+     "tag": "NOTE12",
+     "category": "annotation",
+     "confidence": 93
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-1-1-118",
+     "tag": "007102.550.0.PB.001.A",
+     "category": "unknown",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-12",
+     "tag": "NOTE15",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-10",
+     "tag": "NOTE17",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-11",
+     "tag": "NOTE19",
+     "category": "annotation",
+     "confidence": 88
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 93
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-6",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "NOTE13",
+     "category": "annotation",
+     "confidence": 89
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-1-2-82",
+     "tag": "007102.600.0.UN.014",
+     "category": "unknown",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-20",
+     "tag": "NOTE10",
+     "category": "annotation",
+     "confidence": 88
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-1-2-96",
+     "tag": "LLL450",
+     "category": "instrument",
+     "confidence": 84
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-24",
+     "tag": "50.0.AB.037",
+     "category": "valve",
+     "confidence": 89
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "550.0.RC.002",
+     "category": "unknown",
+     "confidence": 86
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "02.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 94
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-2-1-65",
+     "tag": "02.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-1-2-84",
+     "tag": "HHLL900",
+     "category": "instrument",
+     "confidence": 88
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-19",
+     "tag": "LL300",
+     "category": "instrument",
+     "confidence": 82
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-1-2-91",
+     "tag": "HL750",
+     "category": "instrument",
+     "confidence": 85
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-8",
+     "tag": "NOTE702",
+     "category": "annotation",
+     "confidence": 70
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-14",
+     "tag": "50.0.AB.037",
+     "category": "valve",
+     "confidence": 77
+    },
+    {
+     "candidateId": "cand-region-doc-1781362288643-zr1of4dt-1-title",
+     "tag": "",
+     "category": "title_block",
+     "confidence": 93
+    }
+   ]
+  },
+  {
+   "run": 5,
+   "label": "01067",
+   "candidates": 70,
+   "aiResults": 69,
+   "registerRows": 28,
+   "untraceable": 0,
+   "elapsedMs": 66791,
+   "observed": [
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-5",
+     "tag": "007102.550.0.PB.001.A/B",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-26",
+     "tag": "007102.550.0.VA.001",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-25",
+     "tag": "007102.550.0.XX.001",
+     "category": "equipment",
+     "confidence": 96
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-17",
+     "tag": "007102.550.0.XX.001",
+     "category": "annotation",
+     "confidence": 93
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-41",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-21",
+     "tag": "NOTE12",
+     "category": "annotation",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-12",
+     "tag": "NOTE15",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-10",
+     "tag": "NOTE17",
+     "category": "annotation",
+     "confidence": 88
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-11",
+     "tag": "NOTE19",
+     "category": "annotation",
+     "confidence": 86
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 89
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-6",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 88
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "NOTE13",
+     "category": "annotation",
+     "confidence": 85
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-20",
+     "tag": "NOTE10",
+     "category": "annotation",
+     "confidence": 86
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-24",
+     "tag": "50.0.AB.037",
+     "category": "pipeline",
+     "confidence": 87
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "550.0.RC.002",
+     "category": "pipeline",
+     "confidence": 84
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "02.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-2-1-65",
+     "tag": "02.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 93
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-8",
+     "tag": "NOTE702",
+     "category": "annotation",
+     "confidence": 70
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-14",
+     "tag": "50.0.AB.037",
+     "category": "pipeline",
+     "confidence": 80
+    },
+    {
+     "candidateId": "cand-symbol-doc-1781362288643-zr1of4dt-instrument_circle-15",
+     "tag": "007102.550.0.XX.001",
+     "category": "instrument",
+     "confidence": 69
+    },
+    {
+     "candidateId": "cand-symbol-doc-1781362288643-zr1of4dt-instrument_circle-16",
+     "tag": "007102.550.0.PB.001.A/B",
+     "category": "instrument",
+     "confidence": 70
+    },
+    {
+     "candidateId": "cand-symbol-doc-1781362288643-zr1of4dt-instrument_circle-18",
+     "tag": "007102.550.0.VA.001",
+     "category": "instrument",
+     "confidence": 69
+    },
+    {
+     "candidateId": "cand-symbol-doc-1781362288643-zr1of4dt-instrument_circle-25",
+     "tag": "50.0.AB.037",
+     "category": "instrument",
+     "confidence": 66
+    },
+    {
+     "candidateId": "cand-symbol-doc-1781362288643-zr1of4dt-instrument_circle-29",
+     "tag": "007102.550.0.PB.001.A/B",
+     "category": "instrument",
+     "confidence": 69
+    },
+    {
+     "candidateId": "cand-symbol-doc-1781362288643-zr1of4dt-instrument_circle-32",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "instrument",
+     "confidence": 65
+    },
+    {
+     "candidateId": "cand-symbol-doc-1781362288643-zr1of4dt-instrument_circle-36",
+     "tag": "007102.550.0.XX.001",
+     "category": "instrument",
+     "confidence": 69
+    },
+    {
+     "candidateId": "cand-symbol-doc-1781362288643-zr1of4dt-instrument_circle-42",
+     "tag": "50.0.AB.037",
+     "category": "instrument",
+     "confidence": 65
+    },
+    {
+     "candidateId": "cand-region-doc-1781362288643-zr1of4dt-1-title",
+     "tag": "P&ID VENT AND CLOSEO DR",
+     "category": "title_block",
+     "confidence": 93
+    }
+   ]
+  },
+  {
+   "run": 6,
+   "label": "01067",
+   "candidates": 70,
+   "aiResults": 69,
+   "registerRows": 22,
+   "untraceable": 0,
+   "elapsedMs": 61079,
+   "observed": [
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-38",
+     "tag": "007102.550.0.VA.001",
+     "category": "valve",
+     "confidence": 99
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-5",
+     "tag": "007102.550.0.PB.001.A/B",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-26",
+     "tag": "007102.550.0.VA.001",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-25",
+     "tag": "007102.550.0.XX.001",
+     "category": "equipment",
+     "confidence": 97
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-17",
+     "tag": "007102.550.0.XX.001",
+     "category": "annotation",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-41",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-21",
+     "tag": "NOTE12",
+     "category": "annotation",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-1-1-118",
+     "tag": "007102.550.0.PB.001.A",
+     "category": "equipment",
+     "confidence": 72
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-12",
+     "tag": "NOTE15",
+     "category": "annotation",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-10",
+     "tag": "NOTE17",
+     "category": "annotation",
+     "confidence": 91
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-11",
+     "tag": "NOTE19",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 94
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-6",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 93
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "NOTE13",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-20",
+     "tag": "NOTE10",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-24",
+     "tag": "50.0.AB.037",
+     "category": "pipeline",
+     "confidence": 89
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "550.0.RC.002",
+     "category": "pipeline",
+     "confidence": 88
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "007102.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-2-1-65",
+     "tag": "007102.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-8",
+     "tag": "NOTE702",
+     "category": "annotation",
+     "confidence": 79
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-14",
+     "tag": "50.0.AB.037",
+     "category": "pipeline",
+     "confidence": 76
+    },
+    {
+     "candidateId": "cand-region-doc-1781362288643-zr1of4dt-1-title",
+     "tag": "",
+     "category": "title_block",
+     "confidence": 94
+    }
+   ]
+  },
+  {
+   "run": 7,
+   "label": "01067",
+   "candidates": 70,
+   "aiResults": 69,
+   "registerRows": 22,
+   "untraceable": 0,
+   "elapsedMs": 62494,
+   "observed": [
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-38",
+     "tag": "007102.550.0.VA.001",
+     "category": "valve",
+     "confidence": 99
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-5",
+     "tag": "007102.550.0.PB.001.A/B",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-26",
+     "tag": "007102.550.0.VA.001",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-25",
+     "tag": "007102.550.0.XX.001",
+     "category": "equipment",
+     "confidence": 97
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-17",
+     "tag": "007102.550.0.XX.001",
+     "category": "annotation",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-41",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-21",
+     "tag": "NOTE12",
+     "category": "annotation",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-1-1-118",
+     "tag": "007102.550.0.PB.001.A",
+     "category": "equipment",
+     "confidence": 72
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-12",
+     "tag": "NOTE15",
+     "category": "annotation",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-10",
+     "tag": "NOTE17",
+     "category": "annotation",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-11",
+     "tag": "NOTE19",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 94
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-6",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 93
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "NOTE13",
+     "category": "annotation",
+     "confidence": 91
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-20",
+     "tag": "NOTE10",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-24",
+     "tag": "50.0.AB.037",
+     "category": "pipeline",
+     "confidence": 89
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "550.0.RC.002",
+     "category": "pipeline",
+     "confidence": 88
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "02.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-2-1-65",
+     "tag": "02.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 91
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-8",
+     "tag": "NOTE702",
+     "category": "annotation",
+     "confidence": 79
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-14",
+     "tag": "50.0.AB.037",
+     "category": "pipeline",
+     "confidence": 76
+    },
+    {
+     "candidateId": "cand-region-doc-1781362288643-zr1of4dt-1-title",
+     "tag": "",
+     "category": "title_block",
+     "confidence": 94
+    }
+   ]
+  },
+  {
+   "run": 8,
+   "label": "01067",
+   "candidates": 70,
+   "aiResults": 69,
+   "registerRows": 22,
+   "untraceable": 0,
+   "elapsedMs": 64071,
+   "observed": [
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-38",
+     "tag": "007102.550.0.VA.001",
+     "category": "valve",
+     "confidence": 99
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-5",
+     "tag": "007102.550.0.PB.001.A/B",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-26",
+     "tag": "007102.550.0.VA.001",
+     "category": "equipment",
+     "confidence": 98
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-25",
+     "tag": "007102.550.0.XX.001",
+     "category": "equipment",
+     "confidence": 97
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-17",
+     "tag": "007102.550.0.XX.001",
+     "category": "annotation",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-41",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-21",
+     "tag": "NOTE12",
+     "category": "annotation",
+     "confidence": 95
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-1-1-118",
+     "tag": "007102.550.0.PB.001.A",
+     "category": "equipment",
+     "confidence": 72
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-12",
+     "tag": "NOTE15",
+     "category": "annotation",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-10",
+     "tag": "NOTE17",
+     "category": "annotation",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-11",
+     "tag": "NOTE19",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 94
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-6",
+     "tag": "007102.230.0.VF.012.1506.AS1.N",
+     "category": "valve",
+     "confidence": 93
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-7",
+     "tag": "NOTE13",
+     "category": "annotation",
+     "confidence": 91
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-20",
+     "tag": "NOTE10",
+     "category": "annotation",
+     "confidence": 90
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-24",
+     "tag": "50.0.AB.037",
+     "category": "pipeline",
+     "confidence": 89
+    },
+    {
+     "candidateId": "cand-stack-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "550.0.RC.002",
+     "category": "pipeline",
+     "confidence": 88
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-22",
+     "tag": "02.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 92
+    },
+    {
+     "candidateId": "cand-ocr-doc-1781362288643-zr1of4dt-page-1-tile-2-1-65",
+     "tag": "02.550.0.SDV.292",
+     "category": "valve",
+     "confidence": 91
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-8",
+     "tag": "NOTE702",
+     "category": "annotation",
+     "confidence": 79
+    },
+    {
+     "candidateId": "cand-line-doc-1781362288643-zr1of4dt-1-14",
+     "tag": "50.0.AB.037",
+     "category": "pipeline",
+     "confidence": 76
+    },
+    {
+     "candidateId": "cand-region-doc-1781362288643-zr1of4dt-1-title",
+     "tag": "",
+     "category": "title_block",
+     "confidence": 94
+    }
+   ]
+  }
+ ]
+}
