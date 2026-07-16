@@ -4,6 +4,54 @@ Every change made to this project by an AI agent (Claude), with what changed, wh
 
 ---
 
+## 2026-07-16 — Symbol-detection gap investigated with LIVE evidence: the obvious "raise the 80-cap" fix is a TRAP. Diagnosis only — no detector code changed, on purpose.
+
+Investigated the symbol-detection gap (ranked the #1 recall lever in the 2026-07-12 diagnosis). Ran the
+real `detect_symbols.py` against on-disk full-page renders (cv2 4.6.0 available locally) instead of
+reasoning from the code alone. The live data changes the recommendation.
+
+### The 80-per-page cap IS binding — confirmed live
+`detect_instrument_circles` returns `dedupe_symbols(...)[:80]`. Ran it on 4 real page renders:
+`instrument_circle` came back at exactly **80 on 3 of the 4** — the cap is hit, as the prior diagnosis
+suspected.
+
+### But "dropped = real instruments" is FALSE — the detector over-fires ~5–13x
+Instrumented the circle detector without the caps on 6 real pages. Raw HoughCircles output:
+**552, 376, 548, 776, 2, 1050** circles per page. A single P&ID sheet realistically carries dozens to
+~150 instrument bubbles, **not 550–1050** — `param2=18` (a low accumulator threshold) makes the detector
+fire on text loops, symbol fragments, and noise. So the circles beyond the cap are **not** a pile of
+missed real instruments; they are mostly the detector's own false positives.
+
+The real code only ever considers the **120 strongest** raw circles (`circles[0][:120]`, ordered by Hough
+accumulator strength), dedupes, then clips to 80. So the clipped band is circles ranked ~80–120 by
+strength — **weak-accumulator detections of unverified realness**, not confirmed instruments.
+
+### Why raising the cap would HURT, not help
+Downstream, `symbolCandidates()` keeps a detected symbol only if it has nearby OCR text, and the LLM
+validator is hard-capped at 160 candidates (`openaiValidation.js`, 32 for NVIDIA). Flooding the pool with
+hundreds of extra low-confidence circles would (a) manufacture false positives wherever a weak circle
+happens to sit near any text, and (b) crowd real tagged candidates out against the 160-cap. Raising the
+cap is a **precision-destroying, recall-neutral** move dressed up as a recall win — exactly the
+clean-looking-but-wrong trap this log exists to catch. **It must not be done.**
+
+### The honest fix (deferred — needs live CV verification, not a blind edit)
+The lever is detector PRECISION, not the cap: tighten the circle detector (raise `param2`, add a
+circularity / fill-ratio test so text loops stop registering) and add the missing equipment detectors
+(pumps/tanks/heat exchangers, which have zero shape detection today). Both require tuning and verification
+against the actual drawing — you have to SEE which detections land on real symbols — which is a dedicated
+live-CV effort with a measurement budget, not a change that can be validated from unit tests or counts
+alone. Attempting it blind would reintroduce the same unverifiable-guess failure mode.
+
+Also left unchanged deliberately: `symbolCandidates()`'s `nearby.length === 0 → continue`. It looks like a
+recall bug ("a detected shape with no nearby text is discarded"), but a symbol with no legible tag cannot
+form a tag-bearing register row — the only thing the scorer measures — so dropping it is correct and
+removing it would only add tagless false positives.
+
+**No detector code changed.** The deliverable here is the corrected recommendation: the safe-looking cap
+raise is harmful; the real fix is a precision-improved detector verified live.
+
+Raw evidence: circle-count probe run against `data/renders/*/pages/page-1.png` (job scratch).
+
 ## 2026-07-16 — Register vocabulary fix (Source type / Source subtype), scoped to the HONEST, data-derived part only. Deliberately NOT metric-moving and NOT overfit.
 
 The register export emitted the wrong vocabulary in two columns: `Source type` was an English word
