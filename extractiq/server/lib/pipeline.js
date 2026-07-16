@@ -6,6 +6,7 @@ import { runOCR } from "./ocr.js";
 import { validateCandidatesWithAI } from "./openaiValidation.js";
 import { measureBlankCrop, renderDocumentToImages } from "./preprocess.js";
 import { isRegisterComponent } from "./registerMembership.js";
+import { repairResult } from "./tagRepair.js";
 import { compileReviewRuns, summarizeAgreement } from "./stages/reviewCompiler.js";
 import { assembleValidatedRow } from "./stages/rowAssembly.js";
 import { detectPageSymbols } from "./symbolDetection.js";
@@ -182,22 +183,37 @@ export async function processDocument({ appRoot, db, documentId, documentFullPat
           log("validation_rejection", "Blank crop metrics unavailable.", { resultId: result.id, detail: error.message }, "warn");
         }
 
-        // Stage: deterministic validation (validation.js) -> assemble row (stages/rowAssembly.js)
-        const validation = validateExtractionResult(result, page, { ocrResults, blankMetrics });
+        // Stage: REPAIR the tag (tagRepair.js) -> deterministic validation (validation.js)
+        //     -> assemble row (stages/rowAssembly.js)
+        //
+        // ORDER IS LOAD-BEARING. The gate must judge the REPAIRED tag, not the raw one. Previously
+        // validation ran here on the raw tag and could reject an OCR glyph-corruption
+        // ("360.1.R8.569") as `invalid_tag_pattern`, while repairTag only ran later inside
+        // assembleValidatedRow — so the row was repaired to 360.1.RB.569 and then discarded for a
+        // defect it no longer had. Three real ground-truth components died this way per run.
+        // Repair rules are unchanged (grammar-only): junk that cannot be made valid is still rejected.
+        // Calls the SAME exported function the ordering test drives, rather than repeating the three
+        // steps inline. A parallel copy here would let the pipeline's real order drift away from the
+        // order the test pins — and the test would keep passing while production regressed.
+        const { row, validation, repair } = repairValidateAssemble({
+          result,
+          page,
+          ocrResults,
+          blankMetrics,
+          documentId,
+          ids: { valId: makeId("val"), aiResultId: aiId, candidateId: resolveCandidateId(result.id) }
+        });
+
         if (!validation.ok) {
           log("validation_rejection", "Validation flagged extraction result.", {
             resultId: result.id,
-            rejectedReason: validation.rejectedReason
+            rejectedReason: validation.rejectedReason,
+            tagRepaired: repair.repaired,
+            tagCorrection: repair.correction
           }, "warn");
         }
 
-        validated.push(assembleValidatedRow({
-          aiResult: result,
-          page,
-          validation,
-          documentId,
-          ids: { valId: makeId("val"), aiResultId: aiId, candidateId: resolveCandidateId(result.id) }
-        }));
+        validated.push(row);
       }
       return validated;
     };
@@ -280,6 +296,20 @@ export async function processDocument({ appRoot, db, documentId, documentFullPat
   }
 
   db.prepare("UPDATE documents SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run("processed", documentId);
+  // Contradiction telemetry. These rows are the ones the old code silently destroyed: the model was
+  // >=85% confident, read a well-formed tag, and self-rejected anyway. They are NOT dropped any more —
+  // they are flagged for review — but the count is logged because a rising count is a prompt problem,
+  // and the deferred fix (making rejectedReason an enum + prompt rewrite) needs this signal to be
+  // evaluated against. See CHANGELOG 2026-07-14.
+  const contradictions = finalRows.filter((row) => row.modelContradiction);
+  if (contradictions.length > 0) {
+    log("model_contradiction", `${contradictions.length} row(s): the model self-rejected while >=85% confident WITH a valid tag. Kept and flagged for review rather than dropped.`, {
+      count: contradictions.length,
+      totalRows: finalRows.length,
+      sample: contradictions.slice(0, 5).map((row) => ({ tag: row.tag, confidence: row.confidence, note: row.modelRejectionNote }))
+    }, "warn");
+  }
+
   log("final_review_output", `Created ${finalRows.length} review item(s).`);
   return buildExtractionPayload({ db, document, rows: finalRows, renderedPages, reviewSweeps });
 }
@@ -304,7 +334,10 @@ export function buildExtractionPayload({ db, document, rows, renderedPages, revi
       high: reviewSweeps.reduce((sum, sweep) => sum + sweep.high, 0),
       medium: reviewSweeps.reduce((sum, sweep) => sum + sweep.medium, 0),
       low: reviewSweeps.reduce((sum, sweep) => sum + sweep.low, 0),
-      unknown: reviewSweeps.reduce((sum, sweep) => sum + sweep.unknown, 0)
+      unknown: reviewSweeps.reduce((sum, sweep) => sum + sweep.unknown, 0),
+      // Total rows admitted only by union's any-hit recovery of minority survivors — the
+      // collapse casualties a strict-majority strategy would have dropped from the register.
+      recovered: reviewSweeps.reduce((sum, sweep) => sum + (sweep.recovered || 0), 0)
     }
     : null;
 
@@ -361,6 +394,11 @@ export function mapReviewItemToLegacyRow(row, page) {
     // identifier is indistinguishable from a hallucinated one.
     tagRepaired: Boolean(row.tagRepaired),
     tagCorrection: row.tagCorrection || "",
+    // The model's doubt, shown to the reviewer instead of silently deleting the row. `modelContradiction`
+    // means the model was >=85% confident, read a valid tag, and rejected it anyway — the reviewer should
+    // weigh the tag against the sentence, which is a judgement no threshold can make.
+    modelRejectionNote: row.modelRejectionNote || "",
+    modelContradiction: Boolean(row.modelContradiction),
     drawingRegion: "",
     boundingBox: page ? toPercentBox(row.bbox, page) : null,
     pagePixelBox: row.bbox,
@@ -374,6 +412,10 @@ export function mapReviewItemToLegacyRow(row, page) {
     runsTotal: row.runsTotal ?? null,
     agreement: row.agreement ?? null,
     agreementLevel: row.agreementLevel || "",
+    // True when this row reached the register only because union admitted a minority survivor
+    // (validated in <= N/2 runs). The reviewer sees "recovered, k/N" as a lower-confidence
+    // signal — the row is NOT silently excluded the way strict majority-vote would exclude it.
+    recoveredByUnion: Boolean(row.recoveredByUnion),
     rejectedReason: row.rejectedReason || "",
     methaneRelevance: row.methaneRelevance || "Unclear",
     methaneReasoning: row.methaneReasoning || "",
@@ -440,6 +482,13 @@ function confidenceBand(confidence) {
  */
 export function compileEligibleReviewRuns(passes) {
   return compileReviewRuns((passes || []).map((rows) => (rows || []).filter(isRegisterReviewItem)));
+}
+
+export function repairValidateAssemble({ result, page, ocrResults = [], blankMetrics = null, documentId, ids = {} }) {
+  const { result: repairedResult, repair } = repairResult(result);
+  const validation = validateExtractionResult(repairedResult, page, { ocrResults, blankMetrics });
+  const row = assembleValidatedRow({ aiResult: repairedResult, page, validation, documentId, tagRepair: repair, ids });
+  return { row, validation, repair };
 }
 
 export function isRegisterReviewItem(row) {

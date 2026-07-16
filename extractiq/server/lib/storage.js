@@ -191,7 +191,12 @@ export function migrate(db) {
     ["runs_validated", "INTEGER"],
     ["runs_total", "INTEGER"],
     ["agreement", "REAL"],
-    ["agreement_level", "TEXT"]
+    ["agreement_level", "TEXT"],
+    // The model's ADVISORY doubt, kept separate from the authoritative `rejected_reason` so it can
+    // never delete a row (2026-07-14 hard-delete bug). `model_contradiction` marks the incoherent
+    // case: confident + valid tag + self-rejected.
+    ["model_rejection_note", "TEXT"],
+    ["model_contradiction", "INTEGER"]
   ]) {
     // SQLite's ALTER TABLE ADD COLUMN has no IF NOT EXISTS. Re-running migrate() on an
     // already-migrated database throws duplicate-column, which is the expected no-op.
@@ -322,13 +327,17 @@ export function insertValidatedExtraction(db, item) {
     INSERT INTO validated_extractions (
       id, ai_result_id, document_id, page_number, source_tile_ids_json, category, tag, description,
       bbox_json, evidence_text, confidence, review_status, rejected_reason,
-      candidate_id, runs_validated, runs_total, agreement, agreement_level
+      candidate_id, runs_validated, runs_total, agreement, agreement_level,
+      model_rejection_note, model_contradiction
     )
     VALUES (@id, @aiResultId, @documentId, @pageNumber, @sourceTileIdsJson, @category, @tag, @description,
       @bboxJson, @evidenceText, @confidence, @reviewStatus, @rejectedReason,
-      @candidateId, @runsValidated, @runsTotal, @agreement, @agreementLevel)
+      @candidateId, @runsValidated, @runsTotal, @agreement, @agreementLevel,
+      @modelRejectionNote, @modelContradiction)
   `).run({
     ...item,
+    modelRejectionNote: item.modelRejectionNote || "",
+    modelContradiction: item.modelContradiction ? 1 : 0,
     sourceTileIdsJson: JSON.stringify(item.sourceTileIds || []),
     bboxJson: JSON.stringify(item.bbox),
     // Agreement fields exist only on rows compiled from a multi-run review sweep. On a

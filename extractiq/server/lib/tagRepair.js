@@ -115,3 +115,26 @@ export function repairTag(rawTag) {
   // Unrepairable: hand it back untouched rather than invent a plausible tag.
   return { tag: original, repaired: false, correction: "" };
 }
+
+/**
+ * Repair an LLM result's tag so the DETERMINISTIC GATE can judge the corrected tag rather than the raw
+ * one. Ordering matters and was the Phase 1.5 defect: `validateExtractionResult` ran at pipeline.js:186
+ * on the raw tag and could reject it as `invalid_tag_pattern`, while `repairTag` only ran later, inside
+ * `assembleValidatedRow` (:194). Three real tags (360.1.RB.576/.453/.569) were stored with the CORRECT
+ * repaired tag AND a rejection for a defect that no longer existed.
+ *
+ * This changes ONLY the ordering. `repairTag`'s rules are untouched: a repair is still accepted solely
+ * because it satisfies the plant tag GRAMMAR, never because it matches a known tag. Junk that cannot be
+ * made grammar-valid is returned unchanged, and the gate still rejects it.
+ *
+ * `evidenceText` is deliberately NOT rewritten: it records what OCR actually SAW, and `hasOcrEvidence`
+ * matches against it. Rewriting it would fake the evidence trail for a correction we made ourselves.
+ *
+ * @param {{tag?: string}} result Raw AI result.
+ * @returns {{result: object, repair: {tag: string, repaired: boolean, correction: string}}}
+ */
+export function repairResult(result) {
+  const repair = repairTag(result?.tag);
+  if (!repair.repaired) return { result, repair };
+  return { result: { ...result, tag: repair.tag }, repair };
+}
