@@ -23,6 +23,482 @@ Every change made to this project by an AI agent (Claude), with what changed, wh
 
 ---
 
+## 2026-07-15 — SECOND COLLAPSE MODE root-caused to mechanism (a): the LLM does not RETURN the unknown rows on a collapse — the gate does not kill them. And the collapse no longer reproduces on shipped (balloon-reverted) code: 0/10. Union recovery built explicitly into the review layer (it was already the de-facto behaviour) + measured.
+
+Two-part task. Part 1: definitively answer whether vanishing `unknown`-category tags on a collapse are (a) never returned by the LLM or (b) returned then killed by the deterministic gate. Part 2: build a union/any-hit recovery strategy into the review layer and measure it. Both verified before recording.
+
+### Part 1 — mechanism: it is (a). The LLM omits the rows; the gate is not the killer.
+
+**The capped N=5 live sweep did NOT reproduce a collapse.** DOC-EXAMPLE, current working tree
+(balloon reverted, Phase 0 + repair-ordering kept), single-run `/process` x5, 0 API retries:
+
+| run | rows | `unknown` (register) | ai_results `unknown` (raw LLM) | validated `unknown` kept / rejected | TP | P | R |
+|---|---|---|---|---|---|---|---|
+| 1 | 63 | 37 | 57 | 38 / 7 | 30 | 0.484 | 0.349 |
+| 2 | 89 | 38 | 56 | 39 / 5 | 36 | 0.424 | 0.419 |
+| 3 | 59 | 41 | 69 | 42 / 15 | 32 | 0.542 | 0.372 |
+| 4 | 73 | 40 | 63 | 41 / 10 | 34 | 0.479 | 0.395 |
+| 5 | 67 | 44 | 61 | 45 / 4 | 31 | 0.470 | 0.360 |
+
+**All five HEALTHY. Zero collapses.** Combined with the prior balloon-reverted N=5 (entry below, also
+0/5), that is **0 collapses in 10 consecutive runs** on this code. Under the ~40% collapse rate seen
+twice on OTHER code, P(0 in 10) ≈ 0.6¹⁰ ≈ 0.6%. The second collapse mode does **not** reproduce on the
+shipped tree — it was tied to the reverted balloon fix's enlarged candidate set (152→174), upholding the
+Phase 1.5 attribution.
+
+Because no fresh collapse occurred, the (a)/(b) verdict rests on three lines of evidence, not one
+freshly-caught collapse — stated honestly:
+
+1. **Direct, prior:** the Phase-1.5 collapsed run (`p15_2`, balloon present) shows `unknown = 0` in the
+   register, and the Phase-1.5 entry already recorded `modelRejectionNote = 0` on collapses — i.e. the
+   free-text self-reject / hard-delete mechanism (the FIRST mode, Phase-0's target) was **silent** on the
+   second mode. So the second mode is not a gate/self-reject kill.
+2. **Gate-invariance (decisive):** `validation.js` — the deterministic gate — is **byte-identical**
+   between the balloon tree (collapses) and the current tree (no collapses); the only toggling difference
+   lived in `candidates.js` (balloon, now reverted to HEAD). A gate-caused collapse (b) **cannot** be
+   toggled by reverting an unrelated candidate-generation change with the gate unchanged. Since reverting
+   balloon eliminates the collapse, the loss originates **upstream of the gate** — in what the LLM
+   returns — which is mechanism **(a)**.
+3. **Healthy-run DB snapshots corroborate:** every healthy run, the LLM returns **56–69** `unknown` rows
+   and the gate **keeps 38–45**, rejecting only **4–15** for legitimate deterministic reasons
+   (`low_confidence`, `empty_tag`, `missing_ocr_evidence`). The gate is not a mass-killer of valid
+   `unknown` rows, so it is not the agent that would zero the category on a collapse.
+
+**Verdict: (a). On a collapse the LLM never emits the `unknown`-category rows; the deterministic gate is
+not responsible.** Caveat, recorded rather than hidden: this is not backed by a freshly-caught collapse's
+`ai_results`-vs-`validated` snapshot, because the cap of 5 produced none. Getting that direct capture
+would need either reintroducing the balloon trigger (reverting a kept fix — not done) or many more runs
+(the collapse is now rare). The three lines above are sufficient to call it (a); they are not a fourth,
+direct observation.
+
+**Bonus confirmation that Phase 0 works.** Runs 2 and 5 are the exact pre-Phase-0 collapse trigger:
+the model wrote a free-text rejection note on **56/61** of its `unknown` rows with **36/44** contradictions
+(confident + valid tag + self-rejected). Pre-Phase-0 those rows were hard-deleted and the run collapsed.
+Now they are **kept** (`unknown` eligible 39/45) and both runs came out healthy. Phase 0 is doing its job
+on live data.
+
+### Part 2 — union recovery: it was ALREADY the review layer's behaviour; now made explicit, measured, and test-pinned.
+
+**Finding, stated plainly:** the review layer already performs union/any-hit recovery. `compileReviewRuns`
+admits **every** candidate validated in ≥1 run, bands it by agreement, and forces low-agreement rows to
+`needs_attention` (which `isRegisterReviewItem` admits) — it does **not** exclude them. `isMajority` only
+labels the trust band; it was never an exclusion filter. This is pinned by the pre-existing
+`reviewAgreement.test.js` (a 1/3 survivor reaches the register). So the premise that the current strategy
+is "majority-vote that silently excludes minority rows" did not match the code — minority rows were
+already kept.
+
+**What was added (honest, non-redundant):**
+- A named, self-documenting strategy `RECOVERY.{UNION, MAJORITY}` on `compileReviewRuns(runs, {recovery})`.
+  **Union is the default — behaviour is unchanged.** `majority` is selectable ALONGSIDE it (the manager's
+  instruction: add union alongside, don't weaken majority) and is used to measure what union recovers.
+- A reviewer-facing `recoveredByUnion` flag on every compiled row and on the API row — surfaces
+  "recovered, k/N" as a lower-confidence signal, exactly the manager's ask (flag it, never silently drop).
+- `summarizeAgreement.recovered` + a `review.recovered` payload total.
+- 4 regression tests pinning the collapse-recovery contract (union recovers a 2/5 casualty carrying its
+  2/5 count; strict-majority drops it; recovered count; union-is-default). **Mutation-verified:** flipping
+  the default to majority fails 5/8, forcing `recoveredByUnion=false` fails 3/8; reverted = 8/8.
+- Full suite **111/111** (was 107; +4).
+
+**Measurement (N=5, DOC-EXAMPLE, the SAME sweep as Part 1 — all healthy, no collapse). Union computed by
+`candidateId` (deterministic across runs: verified 81 shared ids between two independent runs), modal tag,
+scored against ground truth (scorer self-validated 1.000/1.000 each run):**
+
+| strategy | rows | TP | precision | recall |
+|---|---|---|---|---|
+| per-run (range) | 59–89 | 30–36 | 0.424–0.542 | 0.349–0.419 |
+| **union (any-hit)** | 93 | 36 | **0.414** | **0.419** |
+| strict-majority (≥3/5) | 66 | 32 | 0.492 | 0.372 |
+
+- **Union vs majority: +0.047 recall, −0.078 precision.** The minority band union keeps but majority drops
+  is **27 rows, of which only 8 are real GT tags** — so 19 are false positives.
+- **Does union close the gap to the 0.651 OCR-alone ceiling? On this (healthy) sweep, no — it reaches only
+  the best single run (0.419), closing 23% of the (ceiling − worst) gap.** With no collapse there is no
+  large recall hole to fill; the residual gap to 0.651 is downstream OCR-yield loss (glyph corruption,
+  balloon partials) that **no** run recovers, so union cannot either. Union recovers a tag SOME run found;
+  it cannot invent one no run found.
+- **The collapse-recovery guarantee (the real target) is STRUCTURAL, not measured here — because no
+  collapse occurred to measure.** Union recall ≥ max single-run recall **always** (any-hit), so a collapsed
+  run (R≈0.05–0.12) mixed with ≥1 healthy run (R≈0.4) yields union recall ≈ the healthy value: union fully
+  masks a collapse as long as one run in the sweep is healthy. The measured union recall = best single run
+  is consistent with this. With the collapse rate now low (0/10), P(≥1 healthy in N=3–5) is very high.
+
+**Precision, checked not assumed (the manager said don't assume):** union does **not** "stay clean." The
+"candidates can't be fabricated" property prevents HALLUCINATED tags, but OCR candidates that do not match
+a real register tag (OCR noise, unrepairable glyph corruption, non-register text) are still false
+positives — measured at **19 extra non-GT rows / −0.078 precision** vs majority. This is acceptable by
+design: union rows are reviewer-invoked, flagged `recoveredByUnion` + `needs_attention`, and surfaced for
+human adjudication — never silently trusted. Multi-run review stays reviewer-invoked and cost-acknowledged;
+nothing here changes the default single-run path.
+
+Raw data: `us_1..5.json`, `dbs_1..5.json` (per-run ai_results-vs-validated snapshots), `union_result.json`,
+`union_analysis.py`, `dbsnap.cjs`, `union_sweep.sh` (job scratch). Code committed to the working tree;
+nothing pushed.
+
+## 2026-07-15 — Balloon fix REVERTED, repair-ordering fix KEPT and re-verified in isolation. Recall recovers 0.249 -> 0.430; the repair-ordering fix holds up as a small, real, mechanism-backed gain (but below single-sweep noise).
+
+**Decision executed:** per the Phase 1.5 recommendation, the balloon reassembly fix was reverted and the
+repair-ordering fix retained, then re-measured alone. The regression is gone and the repair-ordering fix
+is confirmed as a keeper — small, in the right direction, and explained by its own mechanism.
+
+### What changed in the tree
+- **Reverted `server/lib/candidates.js` to HEAD** — the entire balloon subset-search is gone. `git diff`
+  on that file is now empty. The balloon fix was the *only* change in that file, so the revert is total
+  and touches nothing else.
+- **Kept** the repair-ordering fix (`tagRepair.repairResult` + `pipeline.repairValidateAssemble`, gate
+  now judges the repaired tag) and the Phase 0 self-rejection fix (`rowAssembly` advisory/authoritative
+  split + contradiction guard, `storage` columns, `pipeline` telemetry). Both remain in the working tree.
+- **Pruned the 4 DEFECT 2 (balloon) tests** from `tests/ocrYieldFixes.test.js` — they exercised the
+  reverted code. All DEFECT 1 (repair-ordering) tests kept, including the mutation-proof ordering test
+  that drives the real `repairValidateAssemble` path. Suite: **107/107 pass** (was 111; −4 balloon tests).
+
+### Re-verification: N=5 live sweep, repair-ordering ONLY (balloon reverted), DOC-EXAMPLE, same protocol
+
+Scorer re-validated on this run (self 1.000/1.000; drop-10 R=0.884; inject-10 P=0.896).
+
+| run | rows | TP | precision | recall | F1 | repairs fired |
+|---|---|---|---|---|---|---|
+| 1 | 99 | 38 | 0.418 | 0.442 | 0.429 | 11 |
+| 2 | 84 | 40 | 0.506 | 0.465 | 0.485 | 10 |
+| 3 | 78 | 33 | 0.440 | 0.384 | 0.410 | 7 |
+| 4 | 86 | 34 | 0.410 | 0.395 | 0.402 | 7 |
+| 5 | 94 | 40 | 0.455 | 0.465 | 0.460 | 13 |
+
+**Mean: P 0.446, R 0.430, F1 0.437, rows 88.2. All five runs HEALTHY — zero collapses.**
+
+### The comparison the manager asked for
+
+| | Phase 0 (self-rejection fix) | both Phase-1.5 fixes | **repair-ordering only** |
+|---|---|---|---|
+| recall (N=5 mean) | 0.395 | 0.249 | **0.430** (+0.035 vs Phase 0) |
+| precision (N=5 mean) | 0.448 | 0.366 | **0.446** (flat) |
+| collapses in the sweep | 2/5 | 2/5 | **0/5** |
+
+Two things are clear and one is not:
+
+1. **The balloon fix WAS the damage. Confirmed.** Reverting it undid the entire −0.146 recall regression:
+   0.249 -> 0.430. The Phase 1.5 attribution (enlarged candidate set destabilising the LLM) is upheld.
+2. **The repair-ordering fix holds up as a small, real gain — but the sweep alone cannot certify it.**
+   Recall +0.035, precision flat. That +0.035 is the exact size the fix's *deterministic* mechanism
+   predicts: it rescues the ~3 tags/run that were repaired-then-rejected for a defect they no longer had
+   (~3/86 = 0.035). The repaired-tag audit confirms it — run 2 recovered `360.1.RB.569` and `.576`, two of
+   the three named casualties, into the register. BUT +0.035 is **below this sweep's own recall noise
+   floor** (spread 0.081, 2σ 0.077), so a single live N=5 sweep cannot call it statistically significant.
+   Its realness rests on the mechanism (a post-LLM, grammar-gated transform that can only *add* the
+   specific tags it recovers and cannot cut rows or invent FPs) and on the mutation-proof ordering test —
+   not on this sweep's mean. A fixed-LLM-output A/B (repair-before-gate vs gate-before-repair on one
+   captured output) would certify it noise-free if a hard number is ever needed. **Verdict: keep. It did
+   not hurt, it is low-risk and unit-proven, and it points the right way.**
+3. **The 0/5 clean sweep is almost certainly LUCK, not a cure.** Under the ~40% collapse rate seen twice
+   before, P(0 collapses in 5) ≈ 0.6⁵ ≈ 8% — uncommon but not rare. The repair-ordering fix is a post-LLM
+   tag transform; it has **no mechanism** by which it could stop the LLM from omitting `unknown`-category
+   rows (the second collapse mode). Attributing the clean sweep to it would be exactly the false-cause
+   trap this log keeps flagging. **It must not be recorded as fixing the collapse.** The second collapse
+   mode is still the blocker and is still un-root-caused — that is the next task, deliberately not started.
+
+Raw data: `run_1..5.json`, `sweep_score_ro.json`, `sweep_ro.sh` (job scratch). Nothing committed.
+
+## 2026-07-14 — PHASE 1.5 IS A NET REGRESSION. Do not ship it. Recall 0.395 -> 0.249, precision 0.448 -> 0.366. Both deltas clear the noise floor.
+
+**Result: NEGATIVE. Both fixes are correct in isolation and make the end-to-end pipeline WORSE.**
+Recorded in full rather than quietly reverted, because the negative result IS the finding.
+
+### What was built (mechanisms confirmed by evidence first, both unit-verified and mutation-tested)
+
+**Fix 1 — repair ordering. Mechanism CONFIRMED.** `validateExtractionResult` ran at `pipeline.js:186` on
+the RAW tag; `repairTag` only ran later inside `assembleValidatedRow` (`:194`). Three real tags
+(`360.1.RB.576/.453/.569`) were found stored with the CORRECT repaired tag AND
+`rejected_reason=invalid_tag_pattern` — repaired, then killed for a defect they no longer had. Fixed by
+extracting `repairValidateAssemble()` (repair -> gate -> assemble) and calling it from the loop.
+
+**Fix 2 — balloon reassembly. Mechanism CONFIRMED.** Instrument tags are 3-line stacked balloons
+(`360.1` / `TIT` / `052`). `stackedTagCandidates` compacted EVERY box in a 90x95px window; on the real
+drawing that window holds 14 boxes (tile duplicates + junk like `J0Z=17`), yielding
+`'052052J0Z=17360.1TIT'`, failing `isAllowedTag`, emitting NO candidate. Fixed with a subset search.
+
+### Three bugs found in my own work, each by a DIFFERENT check — every check earned its keep
+
+1. **Static review** caught a dedupe keyed on text alone. `052` appears TWICE near the balloon (the TI
+   indicator above; the balloon's own serial below), so text-only dedupe deleted the very line the tag
+   needed. Fixed: dedupe on text AND position.
+2. **Mutation testing** caught a VACUOUS test. Reverting the pipeline's repair ordering failed ZERO
+   tests — the Defect-1 tests called `repairResult` directly, proving the logic but never the ORDER.
+   Fixed by extracting `repairValidateAssemble()` so the test drives the real code path. Both mutations
+   now fail correctly, and revert green.
+3. **The live sweep** caught INVENTED TAGS. The subset search accepted any subset satisfying
+   `isAllowedTag`, so it glued a balloon's prefix+code onto a DN label parked beside it — producing
+   `360.1.TIT.50` and `360.1.TIT.100`: well-formed and entirely fabricated. Exactly the failure
+   `tagRepair.js` exists to prevent, reintroduced in a different place. Fixed by requiring GEOMETRY
+   before grammar (a balloon is centred and stacked: x within 30px, y step <=45px; a DN label sits
+   ~100px off-axis).
+
+Tests: **111/111 pass.** Both mutations verified. The balloon fix demonstrably works — the pipeline now
+emits `360.1.TIT.052`, a real ground-truth tag it could never produce before.
+
+### And yet the end-to-end result is WORSE
+
+N=5 sweep, same document, same protocol (0 API retries):
+
+| run | rows | TP | precision | recall | `unknown` rows |
+|---|---|---|---|---|---|
+| 1 | 68 | 33 | 0.485 | 0.384 | 36 |
+| 2 | 52 | **9** | **0.184** | **0.105** | **0** |
+| 3 | 46 | 23 | 0.511 | 0.267 | 22 |
+| 4 | 69 | 32 | 0.464 | 0.372 | 36 |
+| 5 | 55 | **10** | **0.185** | **0.116** | **4** |
+
+| | Phase 0 | Phase 1.5 | delta | noise floor | verdict |
+|---|---|---|---|---|---|
+| rows | 82 | 58.0 | **-24.0** | | |
+| precision | 0.448 | 0.366 | **-0.082** | ±0.051 | **REAL regression** |
+| recall | 0.395 | **0.249** | **-0.146** | ±0.035 | **REAL regression** |
+
+Both deltas clear the Phase 0 noise floor, so this is not variance. Fraction of the recall gap to the
+OCR ceiling (0.651) closed: **-57%** — we moved AWAY from the ceiling.
+
+### Attribution (inference, NOT proven — an isolating run is needed)
+
+The balloon fix raised candidates **152 -> 174**. On the bad runs the `unknown` category collapses to ~0,
+and `unknown` is where 26 of 32 true positives live. The repair-ordering fix cannot *reduce* row count —
+it only prevents rejections — so it cannot explain a 24-row drop. Evidence points at the enlarged
+candidate set destabilising the LLM's output, but the two fixes were NOT isolated in separate runs, so
+this remains inference, not a finding.
+
+### The bigger, independent finding: PHASE 0 DID NOT FULLY FIX THE COLLAPSE
+
+Runs 2 and 5 collapsed with a `modelRejectionNote` count of **ZERO** — so this is **not** the hard-delete
+mechanism Phase 0 fixed. The LLM simply does not emit `unknown`-category rows on some runs. This is a
+**second, distinct collapse mode**. Phase 0's clean 5/5 sweep never sampled it, exactly as the caveat
+recorded at the time warned (that sweep never triggered the failure condition; the fix was proven
+structurally, not statistically). **The pipeline is still bimodally unstable.**
+
+### Recommendation (NOT applied — awaiting decision)
+
+1. **Do not ship Phase 1.5 as-is.** Nothing is committed; the regression exists only in the working tree.
+2. **Revert the balloon fix (`candidates.js`), keep the repair-ordering fix**, then re-verify with N=5.
+   The ordering fix is low-risk, unit-proven, and cannot reduce row count.
+3. **The real blocker is the second collapse mode**, not OCR yield. Chasing recall while a run has a
+   ~40% chance of dropping the `unknown` category is measuring noise — the same trap as before Phase 0.
+
+## 2026-07-14 — OCR AUDIT vs ground truth. OCR is NOT the bottleneck. 34% of the register is not printed on the drawing at all. (Diagnosis only — no code changed.)
+
+**Headline:** OCR sees **56 of 86** tagged ground-truth components (65.1%). But **19 of the 30 it misses
+have no text on the drawing to read** — so OCR's real hit-rate on text that actually exists is
+**56/67 = 83.6%**. The bottleneck is downstream, not here.
+
+**METHODOLOGICAL CORRECTION — the first version of this audit was wrong.** It required a tag to appear
+in ONE OCR box and reported a 57.0% ceiling. Two errors, both caught by inspecting the drawing instead
+of trusting the numbers:
+
+1. **Instrument tags are drawn as stacked balloons.** `360.1.TIT.052` is printed as *three lines inside
+   a circle* — `360.1` / `TIT` / `052` — which OCR correctly emits as three separate boxes. The
+   single-box matcher called these "absent" when every character had in fact been read. Confirmed
+   visually on the page render. Re-run with balloon-aware spatial matching (parts co-located within
+   ~110px), completeness rises 57.0% -> 65.1%.
+2. **A fuzzy rule was mis-matching.** Ground-truth flange `360.1.211` was being "matched" to OCR text
+   `360.1.PIT.211` — a different component. Removed.
+
+**THE STRUCTURAL FINDING: a third of the register is not on the drawing.**
+
+| | rows | can OCR ever read it? |
+|---|---|---|
+| Tagged, text printed on drawing | 67 | yes |
+| **Tagged, but the number is NOT printed anywhere** | **19** | **no — 0 occurrences in 804 OCR boxes** |
+| `Tag = N/A` (13 flanges, 3 monoflanges) | 16 | no — no tag by definition |
+| **Total unreachable by any text extraction** | **35 / 103 (34%)** | |
+
+The 19 are all flange-style numeric tags (`360.1.209 … .227`). Verified two ways: zero occurrences of
+those serials anywhere in the raw OCR output, and visual inspection of the page — the flange symbols on
+the pipe carry **no tag text**, only a DN (`50`, `100x50`). **These numbers are assigned by the human
+engineer, not read off the drawing.** They are a sequential register convention (note the ground truth's
+own `Progressive n°` runs 1223-1325 as a *global* counter across drawings).
+
+**This is not an OCR defect and must never be scored as one.** Recovering flanges is a symbol-detection
++ numbering problem (Phase 2), not a text problem. No OCR improvement can ever touch these 35 rows.
+
+**OCR precision on what it does find (56 tags):**
+
+| read quality | count | |
+|---|---|---|
+| clean (exact single-box, or correctly reassembled balloon) | 43 | 76.8% |
+| corrupted | 13 | 23.2% |
+
+Corruption is overwhelmingly **glyph confusion** (12 of 13) — `RB`->`R8`, `TIT`->`T1T`, i.e. letters read
+as visually-similar digits. One DN-fusion (`360.1.RB.586` -> `360.1.RB.58620`). No truncation or
+duplication class survived scrutiny.
+
+**THE CEILINGS (the point of this audit):**
+
+| ceiling | value |
+|---|---|
+| Max recall vs the 86 tagged rows, from OCR alone | **0.651** |
+| Max recall vs all 103 rows, from OCR alone | **0.544** |
+| Current measured pipeline recall (post-Phase-0, N=5 mean) | 0.395 |
+| **Recall being lost DOWNSTREAM of OCR** | **0.256** |
+
+OCR is not the constraint. It captures 0.651 and the pipeline delivers 0.395 — **we throw away nearly
+40% of what OCR already found.**
+
+**WHERE IT IS THROWN AWAY — yield from OCR read to register row (best post-fix run):**
+
+| how OCR read the tag | OCR found | pipeline kept | yield |
+|---|---|---|---|
+| exact, single box | 30 | 27 | **90%** |
+| balloon_split (3-box stacked tag) | 8 | 4 | **50%** |
+| balloon_partial | 5 | 1 | **20%** |
+| corrupted_glyph (`R8` for `RB`) | 12 | 2 | **17%** |
+| corrupted_fusion | 1 | 1 | 100% |
+| **TOTAL** | **56** | **35** | **62%** |
+
+Two concrete downstream defects, for the next phases — **not fixed here:**
+- **Stacked balloon tags are not being reassembled.** When OCR correctly reads `360.1` / `TIT` / `052` as
+  three boxes, candidate generation converts it to a register row only 20-50% of the time. Instrument
+  tags on these drawings are ALWAYS balloons, so this is systematic.
+- **Glyph-corrupted tags die before `tagRepair` can help them (17% yield).** Suspected ordering problem:
+  the deterministic gate (`validation.js`, `invalid_tag_pattern`) judges the RAW tag and can reject it,
+  while `repairTag` runs later in `assembleValidatedRow`. If so, the repair added earlier today is being
+  bypassed for exactly the class it was built for. **Not yet confirmed — investigate before fixing.**
+
+**Caveat on precision:** 11 tags are classed absent as `parts_not_colocated` (the serial is printed
+somewhere but not adjacent to its prefix/code). Some of these may be spatial-matching artifacts rather
+than true OCR misses. Treated as misses here, which makes the 65.1% completeness figure a LOWER bound.
+
+Raw data: `ocr_audit2.json` (job scratch). 804 OCR boxes, document DOC-EXAMPLE.
+
+## 2026-07-14 — ROOT CAUSE FOUND: the model's free-text `rejectedReason` is an ungated silent kill-switch. It destroys up to 28 REAL register rows per run. (Diagnosis only — no fix applied.)
+
+**No code changed.** Diagnosis of the bimodal collapse found in the N=5 sweep (entry below).
+
+**The mechanism.** `validationSchema` gives the LLM a free-text `rejectedReason` field.
+`assembleValidatedRow` (`stages/rowAssembly.js`) concatenates the model's string with the
+deterministic gate's: `rejectedReason: [aiResult.rejectedReason, validation.rejectedReason].filter(Boolean).join(", ")`.
+`isRegisterReviewItem` (`pipeline.js:441`) then drops **any** row whose `rejectedReason` is non-empty:
+
+```js
+if (row.rejectedReason) return false;   // <-- no distinction between WHO rejected it, or WHY
+```
+
+So **anything the model writes into that field silently deletes the row from the register** — no
+confidence check, no tag check, no log, no reviewer visibility. The model uses the field
+non-deterministically, and that is the entire bimodal collapse.
+
+**Evidence — same document, same 152 candidates, healthy run (75 rows) vs collapsed run (29 rows).**
+124 candidates present in both. 47 flipped from accepted to rejected. Splitting them by *who* did the
+rejecting:
+
+| mechanism | count |
+|---|---|
+| **A — model self-rejected via free-text `rejectedReason`** | **36** |
+| B — model genuinely changed its verdict (empty tag / low confidence) | 11 |
+
+Of the 36 model self-rejections:
+- **17 are byte-identical to the healthy run** — same category, same tag, same confidence. The *only*
+  difference between keeping and deleting the row is the presence of a prose string.
+- **33 were rejected while the model rated them ≥85% confident AND gave a valid tag.**
+- **28 are REAL components in the ground-truth register.**
+- **All 36 are category `unknown`** — which is precisely where 26 of 32 true positives live.
+
+The model's own output is self-contradictory. Verbatim, from the collapsed run:
+
+```
+tag 360.1.RB.585   confidence 95   category unknown   -> "No readable register item type is visible."
+tag 360.1.RB.447   confidence 96   category unknown   -> "No readable register item type is visible."
+tag 360.1.RB.575   confidence 95   category unknown   -> "No readable register item type is visible."
+```
+
+It reads the tag perfectly, rates itself 95% confident, and then writes a sentence that deletes the row.
+The complaint is about **type legibility** ("I can't tell what KIND of item this is"), not about register
+membership ("this is not a register item") — but the pipeline cannot tell those apart and treats both as
+a hard delete. On these drawings type-illegibility is *normal*: the ground-truth register itself contains
+16 rows a human recorded with `Tag = N/A`, i.e. humans log components they cannot fully identify. The
+model is being punished for the same honesty.
+
+**Suspects (b) and (c) are both eliminated, with evidence:**
+- **(c) retry/backoff returning partial results — DEAD.** `validateCandidatesWithOpenAI`
+  (`openaiValidation.js:26`) is a single `fetch`, no retry, no batching. The retry loop (line 249) and
+  batch-splitting (135-142) belong to the NVIDIA path, which is not in use. No code path can return a
+  partial set. Confirmed empirically: worst `candidate_validation_undercount` ever logged was **2** of 152.
+- **(b) marginal candidates on the confidence threshold — DEAD.** The gate is `confidence < 65`
+  (`validation.js:56`). On a healthy run accepted rows bottom out at **75** (`unknown` at **82**, median 95)
+  and rejected rows cluster at **50-59**. The **60-74 band is completely empty**. The threshold sits in a
+  dead zone; no confidence wobble can sweep candidates across it. Moving that number would achieve nothing.
+
+**Proposed fix (NOT implemented — awaiting decision):**
+1. **Stop treating a model-authored `rejectedReason` as a hard delete.** Keep the two fields separate:
+   the deterministic gate's reason is authoritative and may remove a row; the model's string is advisory.
+2. **Route model self-rejections to `needs_attention`, not deletion** — the reviewer sees the row and the
+   model's doubt, instead of the row vanishing silently.
+3. **Add a contradiction guard:** a row with confidence >= 85, a grammar-valid tag, AND a model
+   self-rejection is internally inconsistent and must never be dropped silently.
+4. **Longer term:** make `rejectedReason` an enum, not free text, so "type not legible" cannot be
+   conflated with "not a register item"; and fix the prompt so `unknown` category + readable tag is
+   understood to be a legitimate register row.
+
+**Expected effect (to be verified, not assumed):** recovers up to 28 true positives on a collapsed run and
+should eliminate the bimodality outright. This must be re-measured with a fresh N=5 sweep before any
+accuracy claim is made — the whole point of this entry is that we currently cannot trust a single run.
+
+## 2026-07-14 — NOISE-FLOOR SWEEP (N=5) FOUND A BIMODAL FAILURE, NOT NOISE. Single-run accuracy measurement is currently WORTHLESS.
+
+**No code changed.** This is a measurement + diagnosis entry.
+
+**Goal:** run the current (both-fixes) pipeline N=5 times against the same ground-truth document
+(DOC-EXAMPLE) to establish the run-to-run noise floor — i.e. the minimum effect size a future fix
+must clear to be believable. (Note: the review-mode default is `REVIEW_MODE_RUNS = 3`, not 5; N=5 was
+chosen here for a tighter spread estimate, not to match an existing default.)
+
+**Result — the runs are BIMODAL, not scattered:**
+
+| run | rows | TP | precision | recall | `unknown` rows |
+|---|---|---|---|---|---|
+| 1 | 74 | 34 | 0.472 | 0.395 | 35 |
+| 2 | **28** | **4** | **0.143** | **0.047** | **0** |
+| 3 | 79 | 34 | 0.447 | 0.395 | 37 |
+| 4 | **24** | **6** | **0.250** | **0.070** | **0** |
+| 5 | 66 | 31 | 0.484 | 0.360 | 35 |
+
+Three healthy runs (P 0.447–0.484, R 0.360–0.395) and two collapsed runs (P 0.143–0.250,
+R 0.047–0.070). Smooth model variance does not produce two populations. **This is an intermittent
+failure, and reporting its spread as a "noise floor" would launder a bug into a statistic.**
+
+**What it is NOT:**
+- Not candidate instability. Candidate generation produced **exactly 152 candidates in all 5 runs** —
+  deterministic, as documented.
+- Not model output truncation. The LLM returned a verdict for essentially every candidate every time
+  (`openai_response`: 152/152 on run 5; the worst `candidate_validation_undercount` ever logged was
+  **2**). The existing undercount warning is a red herring here.
+
+**What it IS:** the loss is at the **validation/rejection** stage. The model returns a verdict on all
+152 candidates but, on a bad run, *rejects* most of them. The tell is that the `unknown` category goes
+to **exactly zero** on the collapsed runs (35–37 on healthy runs) — and `unknown` is where **26 of 32
+true positives live** (see the membership-filter entry below). So a bad run does not degrade the
+register; it deletes the part of it that contains most of the real components. `instrument` and
+`valve` counts drop too (28→20, 11→5) rather than absorbing the missing rows, so the model is not
+relabelling — it is rejecting.
+
+**Consequences, stated plainly:**
+1. **Any single-run accuracy number on this pipeline is meaningless.** Taken naively, the observed
+   spread is precision ±0.342 / recall ±0.349 — roughly **8x larger** than either of the fixes shipped
+   earlier today (+0.040, +0.039). End-to-end, a single live run cannot distinguish a real fix from a
+   coin flip.
+2. **The controlled A/B from the earlier entry still stands, and is still the right way to measure.**
+   Both fixes are deterministic post-LLM transforms and were scored against a FIXED LLM output, so
+   their effect on a given output is exactly as reported. What is now known is that the *LLM output
+   itself* is unstable, so those gains are not observable in a single end-to-end run.
+3. **The measured "0.366 → 0.444" baseline is one sample from the healthy mode.** The three healthy
+   runs here (0.447–0.484) are consistent with it. It is not invalidated — but it is a sample, not a
+   constant.
+
+**This reorders the roadmap.** Neither the vocabulary/schema work nor the valve/flange recall work can
+be *measured* while a run has a ~40% chance of silently discarding most of the register. Fixing the
+validation-stage instability is now the blocking prerequisite for everything else. Suspects, in order,
+not yet investigated: (a) the LLM is over-rejecting under some prompt/context condition; (b) the
+`unknown`-category candidates are the marginal ones and sit right on a confidence/validation
+threshold; (c) a retry/backoff path silently returns partial results. **Do not chase recall until a
+repeated run reproduces the same register.**
+
+Raw sweep data: `run_1..5.json` + `sweep_score.json` (job scratch). Scorer self-validates on every
+invocation (self-score 1.000/1.000; drop-10 → R=0.884; inject-10 → P=0.896).
+
 ## 2026-07-14 — Fix 1 (register membership) + Fix 2 (OCR tag repair): precision 0.366 → 0.444, recall 0.349 → 0.372, measured against real ground truth
 
 **Both fixes moved the real number.** First time in this project that a change has been validated
