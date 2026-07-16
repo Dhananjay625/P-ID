@@ -17,6 +17,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { compileEligibleReviewRuns, isRegisterReviewItem } from "../server/lib/pipeline.js";
+import { RECOVERY, compileReviewRuns, summarizeAgreement } from "../server/lib/stages/reviewCompiler.js";
 
 const row = (candidateId, overrides = {}) => ({
   id: `v-${candidateId}-${overrides.reviewStatus || "pending_review"}`,
@@ -117,4 +118,74 @@ test("isRegisterReviewItem excludes rejected rows — widening it would silently
     false,
     "a rejectedReason alone disqualifies a row, whatever its reviewStatus says"
   );
+});
+
+// ---------------------------------------------------------------------------
+// UNION RECOVERY (the second-collapse-mode mitigation; CHANGELOG 2026-07-15).
+//
+// A collapse can only DELETE real rows: candidates originate solely from OCR, so a row that
+// validated in even ONE run is a real OCR-backed candidate the collapse dropped elsewhere.
+// Union admits it (flagged, lower-confidence); strict majority would discard it — re-inflicting
+// the collapse's damage. These tests pin that contract so a future refactor cannot quietly turn
+// the "low" band back into an exclusion filter.
+// ---------------------------------------------------------------------------
+
+// Mirrors a 5-run sweep where a real unknown-category row is a COLLAPSE CASUALTY: it survives
+// only 2 of 5 runs (the LLM omitted it on the 3 collapsed runs), while a stable row survives all 5.
+const fiveRunSweep = () => [
+  [row("stable"), row("casualty")], // healthy run
+  [row("stable"), row("casualty")], // healthy run
+  [row("stable")],                  // collapsed run — casualty omitted
+  [row("stable")],                  // collapsed run — casualty omitted
+  [row("stable")]                   // collapsed run — casualty omitted
+];
+
+test("union RECOVERS a 2/5 collapse casualty into the register, carrying its k/N agreement count", () => {
+  const compiled = compileReviewRuns(fiveRunSweep().map((rows) => rows.filter(isRegisterReviewItem)));
+
+  const casualty = compiled.find((item) => item.candidateId === "casualty");
+  assert.ok(casualty, "a row that survived 2 of 5 runs must be recovered, not dropped");
+  assert.equal(casualty.runsValidated, 2, "the '2/5' trust signal must be preserved");
+  assert.equal(casualty.runsTotal, 5);
+  assert.equal(casualty.agreementLevel, "low", "2/5 is a minority row — surfaced as lower-confidence");
+  assert.equal(casualty.recoveredByUnion, true, "flagged as recovered-by-union, not silently trusted");
+  assert.equal(casualty.reviewStatus, "needs_attention", "put in front of a human");
+  assert.ok(isRegisterReviewItem(casualty), "and it is register-eligible — actually in the register");
+
+  const stable = compiled.find((item) => item.candidateId === "stable");
+  assert.equal(stable.runsValidated, 5);
+  assert.equal(stable.recoveredByUnion, false, "a unanimous row was not recovered by union — it stands on its own");
+});
+
+test("strict majority DROPS the same 2/5 casualty — quantifying what union rescues", () => {
+  const passes = fiveRunSweep().map((rows) => rows.filter(isRegisterReviewItem));
+
+  const union = compileReviewRuns(passes, { recovery: RECOVERY.UNION });
+  const majority = compileReviewRuns(passes, { recovery: RECOVERY.MAJORITY });
+
+  assert.ok(union.find((r) => r.candidateId === "casualty"), "union keeps the casualty");
+  assert.equal(
+    majority.find((r) => r.candidateId === "casualty"),
+    undefined,
+    "majority discards the casualty — this is exactly the collapse damage union prevents"
+  );
+  assert.ok(majority.find((r) => r.candidateId === "stable"), "majority still keeps the unanimous row");
+  assert.equal(majority.length, 1, "majority admits only the majority-survival row");
+});
+
+test("summarizeAgreement.recovered counts the union-only minority rows the reviewer must weigh", () => {
+  const compiled = compileReviewRuns(fiveRunSweep().map((rows) => rows.filter(isRegisterReviewItem)));
+  const summary = summarizeAgreement(compiled);
+
+  assert.equal(summary.rows, 2, "stable + casualty");
+  assert.equal(summary.recovered, 1, "exactly one row (the 2/5 casualty) was recovered by union");
+  assert.equal(summary.high, 1, "the unanimous stable row");
+  assert.equal(summary.low, 1, "the minority casualty");
+});
+
+test("union is the DEFAULT — calling compileReviewRuns with no options recovers minority rows", () => {
+  // Guards against a future signature change silently flipping the default to majority.
+  const passes = fiveRunSweep().map((rows) => rows.filter(isRegisterReviewItem));
+  const defaulted = compileReviewRuns(passes);
+  assert.ok(defaulted.find((r) => r.candidateId === "casualty"), "default must be union — the casualty is recovered");
 });

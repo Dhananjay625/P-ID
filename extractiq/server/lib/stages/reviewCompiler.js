@@ -99,6 +99,23 @@ function modal(values) {
 
 const mean = (values) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
 
+// Recovery strategy: which agreement bands are ADMITTED to the register.
+//
+//   "union"    — ANY-HIT. Every candidate validated in >=1 run is admitted, minority rows
+//                included and flagged (recoveredByUnion), not excluded. This is the default
+//                and the shipped behaviour. It is the correct strategy for THIS pipeline's
+//                failure mode: a collapse can only ever DELETE real rows (candidates
+//                originate solely from OCR — the LLM cannot fabricate a component that is not
+//                on the drawing), so a row that survived even one run is a real OCR-backed
+//                candidate a collapse dropped elsewhere. Excluding it would re-inflict the
+//                collapse's damage. See CHANGELOG 2026-07-15 (union recovery).
+//   "majority" — STRICT MAJORITY (k > N/2). Minority rows are DROPPED, not just flagged.
+//                Kept as a selectable comparison strategy (the manager asked union be added
+//                ALONGSIDE majority, not in place of it), and used to measure what union
+//                recovers that majority would discard. NOT the default: on a collapse it
+//                discards exactly the real rows union exists to rescue.
+export const RECOVERY = Object.freeze({ UNION: "union", MAJORITY: "majority" });
+
 /**
  * Compile N runs of the SAME document into one agreement-scored register.
  *
@@ -108,11 +125,13 @@ const mean = (values) => (values.length ? values.reduce((sum, v) => sum + v, 0) 
  * than being silently dropped or silently trusted.
  *
  * @param {ValidatedRow[][]} runs  One ValidatedRow[] per run. Length = N.
+ * @param {{ recovery?: "union"|"majority" }} [options]  Admission strategy; defaults to union.
  * @returns {ValidatedRow[]} Compiled rows, each carrying agreement metadata.
  */
-export function compileReviewRuns(runs) {
+export function compileReviewRuns(runs, { recovery = RECOVERY.UNION } = {}) {
   const runCount = Array.isArray(runs) ? runs.length : 0;
   if (!runCount) return [];
+  const admitMajorityOnly = recovery === RECOVERY.MAJORITY;
 
   /** @type {Map<string, { rows: ValidatedRow[], runsSeen: Set<number> }>} */
   const byCandidate = new Map();
@@ -141,6 +160,11 @@ export function compileReviewRuns(runs) {
     const runsValidated = entry.runsSeen.size;
     const agreement = runsValidated / runCount;
     const level = agreementLevel(runsValidated, runCount);
+    // A row survives here only via any-hit union unless it reached strict majority. This is
+    // the reviewer-facing "recovered from a minority of runs (k/N)" trust signal — surfaced,
+    // never silent. Under the majority strategy these rows are dropped instead of flagged.
+    const recoveredByUnion = !isMajority(runsValidated, runCount);
+    if (admitMajorityOnly && recoveredByUnion) continue;
 
     // Reconcile the FIELDS too, not just presence: the model gives the same candidate
     // different tags across runs (3-11% of candidates observed), e.g.
@@ -164,6 +188,7 @@ export function compileReviewRuns(runs) {
       runsTotal: runCount,
       agreement: Number(agreement.toFixed(3)),
       agreementLevel: level,
+      recoveredByUnion,
       // Low agreement is a review signal, not a silent drop. Forcing needs_attention keeps
       // the row visible and puts it in front of a human instead of letting a coin-flip
       // decide. High/medium keep whatever the underlying run decided.
@@ -171,15 +196,20 @@ export function compileReviewRuns(runs) {
     });
   }
 
-  for (const row of untraceable) {
-    compiled.push({
-      ...row,
-      runsValidated: 1,
-      runsTotal: runCount,
-      agreement: null,
-      agreementLevel: "unknown",
-      reviewStatus: "needs_attention"
-    });
+  // Untraceable echoes are a 1-of-N sighting by nature — a minority row that only the union
+  // strategy admits. Dropped under majority, kept-and-flagged under union.
+  if (!admitMajorityOnly) {
+    for (const row of untraceable) {
+      compiled.push({
+        ...row,
+        runsValidated: 1,
+        runsTotal: runCount,
+        agreement: null,
+        agreementLevel: "unknown",
+        recoveredByUnion: true,
+        reviewStatus: "needs_attention"
+      });
+    }
   }
 
   // Most-agreed first: the reviewer's attention lands on solid rows first, and the
@@ -200,6 +230,9 @@ export function summarizeAgreement(compiled) {
     medium: countOf("medium"),
     low: countOf("low"),
     unknown: countOf("unknown"),
+    // Rows in the register ONLY because union admits minority survivors — the collapse
+    // casualties a strict-majority strategy would have dropped. Reviewer-facing count.
+    recovered: rows.filter((r) => r.recoveredByUnion).length,
     runsTotal: rows[0]?.runsTotal ?? 0
   };
 }
