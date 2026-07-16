@@ -5,14 +5,21 @@ import { mapReviewItemToLegacyRow, resolveDocumentFullPath } from "../server/lib
 
 const page = { imageWidth: 1000, imageHeight: 500 };
 
-test("mapReviewItemToLegacyRow maps known categories to human-readable source types", () => {
-  const row = mapReviewItemToLegacyRow({ id: "val-1", category: "instrument", confidence: 90 }, page);
-  assert.equal(row.sourceType, "Instrument");
+test("mapReviewItemToLegacyRow derives register source type/subtype from the TAG, not the category", () => {
+  // The register's coded vocabulary comes from the tag's function code — category is irrelevant here.
+  const row = mapReviewItemToLegacyRow({ id: "val-1", category: "instrument", tag: "360.1.PIT.012", confidence: 90 }, page);
+  assert.equal(row.sourceType, "Vi");
+  assert.equal(row.sourceSubtype, "Transmitter, pressure indicator");
 });
 
-test("mapReviewItemToLegacyRow falls back to Unknown for unrecognized or missing categories", () => {
-  assert.equal(mapReviewItemToLegacyRow({ id: "val-2", category: "mystery-thing" }, page).sourceType, "Unknown");
-  assert.equal(mapReviewItemToLegacyRow({ id: "val-3" }, page).sourceType, "Unknown");
+test("mapReviewItemToLegacyRow leaves source type/subtype BLANK for a code-less or missing tag", () => {
+  // A numeric flange tag has no function code; we do not guess a classification.
+  const numeric = mapReviewItemToLegacyRow({ id: "val-2", category: "equipment", tag: "360.1.209" }, page);
+  assert.equal(numeric.sourceType, "");
+  assert.equal(numeric.sourceSubtype, "");
+  const untagged = mapReviewItemToLegacyRow({ id: "val-3" }, page);
+  assert.equal(untagged.sourceType, "");
+  assert.equal(untagged.sourceSubtype, "");
 });
 
 test("mapReviewItemToLegacyRow buckets confidence into High/Medium/Low bands", () => {

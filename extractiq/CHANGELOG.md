@@ -4,6 +4,57 @@ Every change made to this project by an AI agent (Claude), with what changed, wh
 
 ---
 
+## 2026-07-16 — Register vocabulary fix (Source type / Source subtype), scoped to the HONEST, data-derived part only. Deliberately NOT metric-moving and NOT overfit.
+
+The register export emitted the wrong vocabulary in two columns: `Source type` was an English word
+(`categoryToSourceType` mapped our coarse LLM category to `"Valve"`/`"Instrument"`/…), where the client
+register uses a CODED set `F`/`V`/`Vi`/`Vs`; and `Source subtype` was a repeat of `row.category`, where
+the register uses a controlled phrase taxonomy (`"Valve, ball"`, `"Transmitter, pressure indicator"`).
+
+### Scope decision — checked with the operator before writing code
+
+Two facts were established against the real ground truth (`Example P&ID output — Sent for AI 2.xlsx`,
+103 rows) and drove a deliberately narrow scope:
+
+1. **This fix cannot move the measured accuracy number.** `score_sweep.py` (the ground-truth scorer)
+   scores TAGS ONLY (column 8). Every other register column — including these two — is unscored. So this
+   is a correctness fix for the DELIVERED register, not a precision/recall mover, and is not presented as
+   one.
+2. **Most of the "missing" columns can only be filled by overfitting to one document.** In the GT,
+   `Plant`=Gas Plant, `Process`=Compression, `Insulation`=No def, `Accessibility`=Yes, `Stream phase`=
+   Gas/vapour are each a SINGLE constant across all 103 rows; `Progressive n°` is a global multi-drawing
+   counter (already flagged un-reproducible). Hardcoding those to match would ace this one document and be
+   wrong on the next. Per explicit instruction, they are left blank on purpose — not filled.
+
+Only the genuinely data-derivable part was implemented.
+
+### What changed — `server/lib/registerVocabulary.js` (new) + `pipeline.js` wiring
+
+- `Source type` and `Source subtype` are now derived from the tag's FUNCTION CODE — the alphabetic group
+  in a plant tag (`360.1.RB.467` → `RB`) — which was verified against the GT to DETERMINE both columns:
+  `Source type` is a pure function of `Source subtype`, and the subtype follows the function code
+  (`RB`→"Valve, ball", `PIT`→"Transmitter, pressure indicator", `PSV`→"Valve, relief, pressure safety",
+  `PV`→"Valve, globe", …). Nothing is invented; the value comes from the tag we already extracted.
+- **Two documented evidence tiers, so calibration confidence is visible not implied:** ISA (instrument
+  codes PIT/TIT/PSV/PG/RO — universal ISA-5.1 convention, safe on any plant) and PLANT (valve codes
+  RB/PV/RA/BDV — reverse-mapped from THIS register, with observed sample counts in the table comments;
+  may not hold on another operator's drawings).
+- **Unrecognized or code-less tags resolve to BLANK, never a guess.** Flanges and monoflanges carry
+  numeric/absent tags with no function code (`360.1.209`) — they are identifiable only by SYMBOL, which
+  this text path does not do, so they are correctly left blank rather than force-classified.
+- Removed the now-dead `categoryToSourceType()`.
+
+### Verification
+- New `tests/registerVocabulary.test.js` (6 tests): first-alpha-segment extraction (not later spec/train
+  codes), ISA + plant derivations against the register's exact phrases, and blank-for-unknown. Exact-string
+  asserts. **Mutation-verified:** changing an RB subtype value fails 1/6; making unknown codes return a
+  guess instead of blank fails 1/6; reverted = 6/6.
+- Updated `tests/pipeline.test.js`: the two obsolete `sourceType === "Instrument"/"Unknown"` assertions
+  now assert tag-derived codes and blank-for-code-less.
+- Full suite **117/117** (was 111; +6). `npm run build` clean.
+
+---
+
 > ## ⚠️ ALL PRECISION FIGURES DATED BEFORE 2026-07-14 ARE UNVALIDATED AND SUPERSEDED
 >
 > This project had **no ground truth** until 2026-07-14. Every "precision" number reported in

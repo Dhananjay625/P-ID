@@ -6,6 +6,7 @@ import { runOCR } from "./ocr.js";
 import { validateCandidatesWithAI } from "./openaiValidation.js";
 import { measureBlankCrop, renderDocumentToImages } from "./preprocess.js";
 import { isRegisterComponent } from "./registerMembership.js";
+import { deriveRegisterVocabulary } from "./registerVocabulary.js";
 import { repairResult } from "./tagRepair.js";
 import { compileReviewRuns, summarizeAgreement } from "./stages/reviewCompiler.js";
 import { assembleValidatedRow } from "./stages/rowAssembly.js";
@@ -369,6 +370,7 @@ export function buildExtractionPayload({ db, document, rows, renderedPages, revi
 }
 
 export function mapReviewItemToLegacyRow(row, page) {
+  const registerVocabulary = deriveRegisterVocabulary(row.tag);
   return {
     id: row.id,
     plant: "",
@@ -376,9 +378,14 @@ export function mapReviewItemToLegacyRow(row, page) {
     pid: "",
     documentTitle: "",
     referenceEquipment: row.description || "",
-    sourceType: categoryToSourceType(row.category),
+    // Source type/subtype are the register's CODED controlled vocabulary (F/V/Vi/Vs +
+    // "Valve, ball" ...), derived from the tag's function code — not our coarse LLM category.
+    // An unrecognized or code-less tag (flanges, numeric tags) yields blank rather than a guess.
+    // See registerVocabulary.js. progressiveNumber stays "" on purpose: it is a global multi-drawing
+    // counter, not reproducible from a single document.
+    sourceType: registerVocabulary.sourceType,
     progressiveNumber: "",
-    sourceSubtype: row.category || "",
+    sourceSubtype: registerVocabulary.sourceSubtype,
     tag: row.tag || "",
     dnMm: "",
     insulation: "",
@@ -433,20 +440,6 @@ function toPercentBox(box, page) {
     width: (Number(box.width || 0) / Number(page.imageWidth || 1)) * 100,
     height: (Number(box.height || 0) / Number(page.imageHeight || 1)) * 100
   };
-}
-
-function categoryToSourceType(category) {
-  const value = String(category || "unknown");
-  const labels = {
-    equipment: "Equipment",
-    instrument: "Instrument",
-    valve: "Valve",
-    pipeline: "Pipeline",
-    annotation: "Annotation",
-    title_block: "Title block",
-    unknown: "Unknown"
-  };
-  return labels[value] || "Unknown";
 }
 
 function confidenceBand(confidence) {
