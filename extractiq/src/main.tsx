@@ -164,6 +164,14 @@ type OverlayItem = {
   reviewStatus?: ReviewStatus;
 };
 
+type SymbolOverlayItem = {
+  id: string;
+  bbox: BoundingBox;
+  confidence?: number;
+  symbolType?: string;
+  symbolGroup?: string;
+};
+
 type TileOverlay = {
   id: string;
   tileX: number;
@@ -181,6 +189,7 @@ type PageOverlayPayload = {
   tiles: TileOverlay[];
   ocr: OverlayItem[];
   candidates: OverlayItem[];
+  symbols: SymbolOverlayItem[];
   rawAi: OverlayItem[];
   validated: OverlayItem[];
 };
@@ -189,6 +198,7 @@ type DebugOverlays = {
   coordinateGrid: boolean;
   tileBoundaries: boolean;
   ocrBoxes: boolean;
+  symbolBoxes: boolean;
   rawAiBoxes: boolean;
   validatedBoxes: boolean;
   rejectedBoxes: boolean;
@@ -261,6 +271,7 @@ const fieldLabels: Record<keyof Pick<ExtractionRow, "plant" | "process" | "pid" 
 function App() {
   const [apiMode, setApiMode] = React.useState<ApiMode>("Demo fallback");
   const [connectivityStatus, setConnectivityStatus] = React.useState<ConnectivityStatus>("checking");
+  const [apiReachable, setApiReachable] = React.useState<boolean | null>(null);
   const [model, setModel] = React.useState("demo");
   const [highAccuracyModel, setHighAccuracyModel] = React.useState("gpt-5.5");
   const [nvidiaModel, setNvidiaModel] = React.useState("nvidia/nemotron-3-ultra-550b-a55b");
@@ -305,6 +316,7 @@ function App() {
     coordinateGrid: false,
     tileBoundaries: false,
     ocrBoxes: false,
+    symbolBoxes: false,
     rawAiBoxes: false,
     validatedBoxes: true,
     rejectedBoxes: false,
@@ -334,7 +346,10 @@ function App() {
 
     const handleOnline = () => void checkConnectivity();
     const handleOffline = () => setConnectivityStatus("offline");
-    const interval = window.setInterval(() => void checkConnectivity(), 30000);
+    const interval = window.setInterval(() => {
+      void checkConnectivity();
+      void refreshHealth();
+    }, 30000);
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
@@ -364,6 +379,13 @@ function App() {
     }
     void loadPageOverlays(source.documentId, pageNumber);
   }, [source?.documentId, pageNumber]);
+
+  // Load stored rows once per document (not per page) so re-opening a processed drawing shows its
+  // register immediately. runExtraction still overwrites rows with its live result on the same doc.
+  React.useEffect(() => {
+    if (!source?.documentId) return;
+    void loadStoredRows(source.documentId);
+  }, [source?.documentId]);
 
   const currentDocumentName = source?.name || "No document selected";
   const selectedModelName = selectedModelMode === "nvidia" ? nvidiaModel : selectedModelMode === "high" ? highAccuracyModel : model;
@@ -444,8 +466,10 @@ function App() {
       setHighAccuracyModel(data.highAccuracyModel || data.model);
       setNvidiaModel(data.nvidiaModel || "nvidia/nemotron-3-ultra-550b-a55b");
       setNvidiaConfigured(Boolean(data.nvidiaConfigured));
+      setApiReachable(true);
     } catch {
-      setError("Could not reach the local API server.");
+      setApiReachable(false);
+      setError(`Could not reach the ExtractIQ API at ${API_BASE}. Start the backend with \`npm run dev\` (or \`npm run dev:server\`).`);
     }
   }
 
@@ -489,6 +513,22 @@ function App() {
       setPageOverlays(data);
     } catch {
       setPageOverlays(null);
+    }
+  }
+
+  // Repopulate the review register with the document's already-extracted rows when it is opened, so a
+  // previously-processed drawing shows its tags immediately instead of an empty "0 rows" table. Rows are
+  // document-wide (all pages); the register filters to the current page itself.
+  async function loadStoredRows(documentId: string) {
+    try {
+      const response = await fetch(`${API_BASE}/api/documents/${encodeURIComponent(documentId)}/rows`);
+      if (!response.ok) return;
+      const data = await response.json();
+      const storedRows = normalizeRowsForReview(data.rows || [], textBoxes);
+      setRows(storedRows);
+      setSelectedId((current) => current ?? storedRows[0]?.id ?? null);
+    } catch {
+      // Non-fatal: leave the register empty if stored rows cannot be fetched.
     }
   }
 
@@ -1837,12 +1877,26 @@ function App() {
 
         <div className="command-actions">
           <div
-            className={`connectivity-chip ${connectivityStatus}`}
-            title={connectivityStatus === "connected" ? "Internet connection detected" : connectivityStatus === "offline" ? "No internet connection detected" : "Checking internet connection"}
+            className={`connectivity-chip ${apiReachable === false ? "offline" : connectivityStatus}`}
+            title={
+              apiReachable === false
+                ? `ExtractIQ API unreachable at ${API_BASE} — start the backend with \`npm run dev\``
+                : connectivityStatus === "connected"
+                  ? "Internet connection detected; API server reachable"
+                  : connectivityStatus === "offline"
+                    ? "No internet connection detected"
+                    : "Checking connection"
+            }
             aria-live="polite"
           >
-            {connectivityStatus === "connected" ? <Icons.Wifi className="icon-success" /> : <Icons.WifiOff className={connectivityStatus === "offline" ? "icon-danger" : "icon-muted"} />}
-            <span>{connectivityStatus === "connected" ? "Connected" : connectivityStatus === "offline" ? "Offline" : "Checking"}</span>
+            {apiReachable === false ? (
+              <Icons.WifiOff className="icon-danger" />
+            ) : connectivityStatus === "connected" ? (
+              <Icons.Wifi className="icon-success" />
+            ) : (
+              <Icons.WifiOff className={connectivityStatus === "offline" ? "icon-danger" : "icon-muted"} />
+            )}
+            <span>{apiReachable === false ? "API offline" : connectivityStatus === "connected" ? "Connected" : connectivityStatus === "offline" ? "Offline" : "Checking"}</span>
           </div>
           <div className={`mode-chip ${isLiveAiMode ? "live" : "demo"}`} title={isLiveAiMode ? `Selected model: ${selectedModelName}` : model}>
             {isLiveAiMode ? <Icons.HumanVerified className="icon-success" /> : <Icons.ReviewRequired className="icon-warning" />}
@@ -2212,6 +2266,9 @@ function DebugOverlayLayer({
       {toggles.ocrBoxes && overlays.ocr.map((item) => (
         <DebugBox key={item.id} item={item} page={page} className="ocr" label="" showConfidence={false} />
       ))}
+      {toggles.symbolBoxes && overlays.symbols.map((item) => (
+        <DebugBox key={item.id} item={item} page={page} className="symbol" label={item.symbolType || item.symbolGroup || "symbol"} showConfidence={toggles.confidenceLabels} />
+      ))}
       {toggles.rawAiBoxes && overlays.rawAi.map((item) => (
         <DebugBox key={item.id} item={item} page={page} className="raw-ai" label={item.tag || item.category || "AI"} showConfidence={toggles.confidenceLabels} />
       ))}
@@ -2251,6 +2308,7 @@ function buildDebugLayerItems({
     tone: string;
     count?: number;
   }> = [
+    { key: "symbolBoxes", label: "Symbols (YOLO)", tone: "symbol", count: overlays?.symbols.length || 0 },
     { key: "rawAiBoxes", label: "AI Detections", tone: "ai", count: overlays?.rawAi.length || 0 },
     { key: "ocrBoxes", label: "OCR Text", tone: "ocr", count: overlays?.ocr.length || 0 },
     { key: "validatedBoxes", label: "Validated", tone: "validated", count: validatedCount },

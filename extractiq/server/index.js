@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import multer from "multer";
-import { getDb, getDocument, getOverlays, insertProcessingLog, insertReviewAction, insertValidatedExtraction, makeId, updateReviewStatus, upsertDocument } from "./lib/storage.js";
+import { getDb, getDocument, getOverlays, getPages, getValidatedExtractions, insertProcessingLog, insertReviewAction, insertValidatedExtraction, makeId, updateReviewStatus, upsertDocument } from "./lib/storage.js";
 import { MAX_REVIEW_RUNS, REVIEW_MODE_RUNS, mapReviewItemToLegacyRow, processDocument, resolveDocumentFullPath } from "./lib/pipeline.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -588,6 +588,22 @@ app.get("/api/documents/:id/pages/:pageNumber/overlays", (req, res) => {
     return;
   }
   res.json(getOverlays(db, document.id, Number(req.params.pageNumber || 1)));
+});
+
+// Stored validated rows for a document (all pages), shaped exactly like /process's `result.rows`
+// so the client can repopulate the review register when a previously-processed document is re-opened
+// — without re-running the paid pipeline. This is what closes the "open a doc, see 0 rows" gap: the
+// rows always existed in the DB; the client just never loaded them on select.
+app.get("/api/documents/:id/rows", (req, res) => {
+  const document = getDocument(db, req.params.id);
+  if (!document) {
+    res.status(404).json({ error: "Document not found." });
+    return;
+  }
+  const pageByNumber = new Map(getPages(db, document.id).map((page) => [Number(page.pageNumber), page]));
+  const rows = getValidatedExtractions(db, document.id)
+    .map((row) => mapReviewItemToLegacyRow(row, pageByNumber.get(Number(row.pageNumber))));
+  res.json({ rows });
 });
 
 app.patch("/api/extractions/:id/review", (req, res) => {

@@ -1,0 +1,218 @@
+{
+ "baseline": {
+  "total": 69,
+  "balloons_found": 8,
+  "balloons_of": 8,
+  "valves_found": 1,
+  "valves_of": 16,
+  "line_label_fp": 0,
+  "fp_zone_total": 3,
+  "fp_by_zone": {
+   "notes_block": 0,
+   "approval_revision": 0,
+   "border_numerals_top": 1,
+   "border_numerals_bottom": 0,
+   "border_letters_left": 1,
+   "border_letters_right": 1,
+   "title_block_right": 0
+  },
+  "balloon_detail": {
+   "r1_PDIC_062": 1,
+   "r1_PIT_062": 1,
+   "r1_PV_062": 1,
+   "r2_PV_063": 1,
+   "r2_PIT_063": 1,
+   "r2_PDIC_064": 2,
+   "r2_PIT_064": 1,
+   "r2_PV_064": 1
+  },
+  "valve_detail": {
+   "r1_reducer_50x25_left": 0,
+   "r1_gate_valve_bowtie": 0,
+   "r1_reducer_50x25_right": 0,
+   "r1_globe_valve_50": 0,
+   "r1_globe_valve_20_left": 0,
+   "r1_globe_valve_20_right": 0,
+   "r1_spectacle_blind": 0,
+   "r2_reducer_50x25_left": 0,
+   "r2_gate_valve_bowtie": 0,
+   "r2_reducer_50x25_right": 0,
+   "r2_globe_valve_50": 0,
+   "r2_globe_valve_20_left": 0,
+   "r2_globe_valve_20_right": 0,
+   "r2_spectacle_upper": 1,
+   "r2_spectacle_lower": 0,
+   "r2_globe_50_left": 0
+  }
+ },
+ "multiscale": {
+  "total": 92,
+  "balloons_found": 8,
+  "balloons_of": 8,
+  "valves_found": 5,
+  "valves_of": 16,
+  "line_label_fp": 0,
+  "fp_zone_total": 4,
+  "fp_by_zone": {
+   "notes_block": 0,
+   "approval_revision": 1,
+   "border_numerals_top": 1,
+   "border_numerals_bottom": 0,
+   "border_letters_left": 1,
+   "border_letters_right": 1,
+   "title_block_right": 0
+  },
+  "balloon_detail": {
+   "r1_PDIC_062": 1,
+   "r1_PIT_062": 1,
+   "r1_PV_062": 2,
+   "r2_PV_063": 1,
+   "r2_PIT_063": 1,
+   "r2_PDIC_064": 2,
+   "r2_PIT_064": 1,
+   "r2_PV_064": 1
+  },
+  "valve_detail": {
+   "r1_reducer_50x25_left": 1,
+   "r1_gate_valve_bowtie": 0,
+   "r1_reducer_50x25_right": 0,
+   "r1_globe_valve_50": 2,
+   "r1_globe_valve_20_left": 1,
+   "r1_globe_valve_20_right": 1,
+   "r1_spectacle_blind": 0,
+   "r2_reducer_50x25_left": 0,
+   "r2_gate_valve_bowtie": 0,
+   "r2_reducer_50x25_right": 0,
+   "r2_globe_valve_50": 0,
+   "r2_globe_valve_20_left": 0,
+   "r2_globe_valve_20_right": 0,
+   "r2_spectacle_upper": 1,
+   "r2_spectacle_lower": 0,
+   "r2_globe_50_left": 0
+  }
+ },
+ "raw_count_baseline": 69,
+ "raw_count_multiscale": 92,
+ "multiscale_only_true_positives": [
+  {
+   "symbol": "r1_reducer_50x25_left",
+   "group": "valve",
+   "multi_boxes": 1
+  },
+  {
+   "symbol": "r1_globe_valve_50",
+   "group": "valve",
+   "multi_boxes": 2
+  },
+  {
+   "symbol": "r1_globe_valve_20_left",
+   "group": "valve",
+   "multi_boxes": 1
+  },
+  {
+   "symbol": "r1_globe_valve_20_right",
+   "group": "valve",
+   "multi_boxes": 1
+  }
+ ],
+ "double_counted_truth_symbols": [
+  {
+   "symbol": "r1_PV_062",
+   "group": "balloon",
+   "multi_boxes": 2
+  },
+  {
+   "symbol": "r2_PDIC_064",
+   "group": "balloon",
+   "multi_boxes": 2
+  },
+  {
+   "symbol": "r1_globe_valve_50",
+   "group": "valve",
+   "multi_boxes": 2
+  }
+ ],
+ "new_boxes_not_in_baseline": 13,
+ "new_boxes_hitting_a_truth_symbol": 1,
+ "new_boxes_in_fp_zones": {
+  "total": 1,
+  "by_zone": {
+   "notes_block": 0,
+   "approval_revision": 1,
+   "border_numerals_top": 0,
+   "border_numerals_bottom": 0,
+   "border_letters_left": 0,
+   "border_letters_right": 0,
+   "title_block_right": 0
+  }
+ },
+ "new_boxes_inside_truth_regions": 1,
+ "iou_tightness_recall": {
+  "0.001": {
+   "balloons_base": 8,
+   "balloons_multi": 8,
+   "balloons_of": 8,
+   "valves_base": 2,
+   "valves_multi": 8,
+   "valves_of": 16
+  },
+  "0.2": {
+   "balloons_base": 8,
+   "balloons_multi": 8,
+   "balloons_of": 8,
+   "valves_base": 0,
+   "valves_multi": 0,
+   "valves_of": 16
+  },
+  "0.3": {
+   "balloons_base": 8,
+   "balloons_multi": 8,
+   "balloons_of": 8,
+   "valves_base": 0,
+   "valves_multi": 0,
+   "valves_of": 16
+  }
+ },
+ "recovered_valve_box_widths": {
+  "r1_reducer_50x25_left": {
+   "truth_w": 29,
+   "boxes": [
+    {
+     "w": 164,
+     "scale": 0.5
+    }
+   ]
+  },
+  "r1_globe_valve_50": {
+   "truth_w": 36,
+   "boxes": [
+    {
+     "w": 94,
+     "scale": 0.75
+    },
+    {
+     "w": 166,
+     "scale": 0.5
+    }
+   ]
+  },
+  "r1_globe_valve_20_left": {
+   "truth_w": 40,
+   "boxes": [
+    {
+     "w": 164,
+     "scale": 0.5
+    }
+   ]
+  },
+  "r1_globe_valve_20_right": {
+   "truth_w": 40,
+   "boxes": [
+    {
+     "w": 94,
+     "scale": 0.75
+    }
+   ]
+  }
+ }
+}

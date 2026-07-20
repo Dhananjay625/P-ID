@@ -91,6 +91,21 @@ export function migrate(db) {
       FOREIGN KEY(document_id) REFERENCES documents(id) ON DELETE CASCADE
     );
 
+    -- Raw visual symbol detections (YOLOv5 / classical CV), one row per detected symbol per page.
+    -- Kept separate from extraction_candidates so the review UI can overlay exactly what the detector
+    -- saw (box + class + confidence) independently of the downstream candidate/LLM logic.
+    CREATE TABLE IF NOT EXISTS symbol_detections (
+      id TEXT PRIMARY KEY,
+      document_id TEXT NOT NULL,
+      page_number INTEGER NOT NULL,
+      symbol_type TEXT NOT NULL,
+      symbol_group TEXT,
+      bbox_json TEXT NOT NULL,
+      confidence REAL NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(document_id) REFERENCES documents(id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS ai_extraction_results (
       id TEXT PRIMARY KEY,
       candidate_id TEXT,
@@ -263,6 +278,7 @@ export function replaceDocumentProcessingData(db, documentId) {
   db.prepare("DELETE FROM validated_extractions WHERE document_id = ?").run(documentId);
   db.prepare("DELETE FROM ai_extraction_results WHERE document_id = ?").run(documentId);
   db.prepare("DELETE FROM extraction_candidates WHERE document_id = ?").run(documentId);
+  db.prepare("DELETE FROM symbol_detections WHERE document_id = ?").run(documentId);
   db.prepare("DELETE FROM ocr_results WHERE document_id = ?").run(documentId);
   db.prepare("DELETE FROM document_tiles WHERE document_id = ?").run(documentId);
   db.prepare("DELETE FROM document_pages WHERE document_id = ?").run(documentId);
@@ -295,6 +311,25 @@ export function insertOcrResult(db, result) {
     )
     VALUES (@id, @documentId, @pageNumber, @sourceTileId, @rawText, @cleanedText, @bboxJson, @confidence, @provider)
   `).run({ ...result, bboxJson: JSON.stringify(result.bbox) });
+}
+
+export function replaceDocumentSymbols(db, documentId) {
+  db.prepare("DELETE FROM symbol_detections WHERE document_id = ?").run(documentId);
+}
+
+export function insertSymbolDetection(db, symbol) {
+  db.prepare(`
+    INSERT INTO symbol_detections (id, document_id, page_number, symbol_type, symbol_group, bbox_json, confidence)
+    VALUES (@id, @documentId, @pageNumber, @symbolType, @symbolGroup, @bboxJson, @confidence)
+  `).run({
+    id: symbol.id,
+    documentId: symbol.documentId,
+    pageNumber: symbol.pageNumber,
+    symbolType: symbol.type || "symbol",
+    symbolGroup: symbol.group || null,
+    bboxJson: JSON.stringify(symbol.bbox),
+    confidence: symbol.confidence ?? 0
+  });
 }
 
 export function insertCandidate(db, candidate) {
@@ -351,6 +386,22 @@ export function insertValidatedExtraction(db, item) {
   });
 }
 
+// All stored validated rows for a document (every page), newest-processing-order. Used to repopulate
+// the review register when a previously-processed document is re-opened, so stored extractions show
+// without re-running the pipeline. Returns rows shaped for mapReviewItemToLegacyRow.
+export function getValidatedExtractions(db, documentId) {
+  return db.prepare(`
+    SELECT id, page_number AS pageNumber, category, tag, description, bbox_json AS bboxJson,
+      confidence, evidence_text AS evidenceText, review_status AS reviewStatus,
+      rejected_reason AS rejectedReason, model_rejection_note AS modelRejectionNote,
+      model_contradiction AS modelContradiction
+    FROM validated_extractions WHERE document_id = ? ORDER BY page_number, created_at
+  `).all(documentId).map((row) => ({
+    ...parseBboxRow(row),
+    modelContradiction: Boolean(row.modelContradiction)
+  }));
+}
+
 export function getPage(db, documentId, pageNumber) {
   return db.prepare(`
     SELECT id, document_id AS documentId, page_number AS pageNumber, pdf_width AS pdfWidth, pdf_height AS pdfHeight,
@@ -386,6 +437,10 @@ export function getOverlays(db, documentId, pageNumber) {
     candidates: db.prepare(`
       SELECT id, text, cleaned_text AS cleanedText, bbox_json AS bboxJson, confidence, candidate_type AS candidateType, nearby_text AS nearbyText, source_tile_id AS sourceTileId
       FROM extraction_candidates WHERE document_id = ? AND page_number = ?
+    `).all(documentId, pageNumber).map(parseBboxRow),
+    symbols: db.prepare(`
+      SELECT id, symbol_type AS symbolType, symbol_group AS symbolGroup, bbox_json AS bboxJson, confidence
+      FROM symbol_detections WHERE document_id = ? AND page_number = ?
     `).all(documentId, pageNumber).map(parseBboxRow),
     rawAi: db.prepare(`
       SELECT id, category, tag, bbox_json AS bboxJson, confidence, evidence_text AS evidenceText, rejected_reason AS rejectedReason, source_tile_id AS sourceTileId

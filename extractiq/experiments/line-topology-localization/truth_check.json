@@ -1,0 +1,613 @@
+{
+ "region_px": [
+  3050,
+  480,
+  3650,
+  900
+ ],
+ "results": {
+  "old_uncapped": {
+   "boxes_in_region": 21,
+   "valves": {
+    "detector": "old_uncapped",
+    "found": 5,
+    "of": 7,
+    "detail": {
+     "reducer_50x25_left": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "gate_valve_bowtie": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "reducer_50x25_right": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     },
+     "globe_valve_50": {
+      "hit": true,
+      "n_boxes": 2,
+      "anchors": []
+     },
+     "globe_valve_20_left": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     },
+     "globe_valve_20_right": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     },
+     "spectacle_blind": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     }
+    }
+   },
+   "balloons": {
+    "detector": "old_uncapped",
+    "found": 3,
+    "of": 3,
+    "detail": {
+     "PDIC_062": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     },
+     "PIT_062": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     },
+     "PV_062": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     }
+    }
+   },
+   "line_label_false_positives": {
+    "detector": "old_uncapped",
+    "found": 3,
+    "of": 4,
+    "detail": {
+     "RB_570": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     },
+     "RB_569": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "RB_451": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     },
+     "RB_453": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     }
+    }
+   }
+  },
+  "old_as_shipped": {
+   "boxes_in_region": 8,
+   "valves": {
+    "detector": "old_as_shipped",
+    "found": 1,
+    "of": 7,
+    "detail": {
+     "reducer_50x25_left": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "gate_valve_bowtie": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "reducer_50x25_right": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "globe_valve_50": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     },
+     "globe_valve_20_left": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "globe_valve_20_right": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "spectacle_blind": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     }
+    }
+   },
+   "balloons": {
+    "detector": "old_as_shipped",
+    "found": 3,
+    "of": 3,
+    "detail": {
+     "PDIC_062": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     },
+     "PIT_062": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     },
+     "PV_062": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     }
+    }
+   },
+   "line_label_false_positives": {
+    "detector": "old_as_shipped",
+    "found": 2,
+    "of": 4,
+    "detail": {
+     "RB_570": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     },
+     "RB_569": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "RB_451": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": []
+     },
+     "RB_453": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     }
+    }
+   }
+  },
+  "new_A_fullres_default": {
+   "boxes_in_region": 12,
+   "valves": {
+    "detector": "new_A_fullres_default",
+    "found": 5,
+    "of": 7,
+    "detail": {
+     "reducer_50x25_left": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": [
+       2
+      ]
+     },
+     "gate_valve_bowtie": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": [
+       1
+      ]
+     },
+     "reducer_50x25_right": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": [
+       1
+      ]
+     },
+     "globe_valve_50": {
+      "hit": true,
+      "n_boxes": 4,
+      "anchors": [
+       1
+      ]
+     },
+     "globe_valve_20_left": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "globe_valve_20_right": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "spectacle_blind": {
+      "hit": true,
+      "n_boxes": 2,
+      "anchors": [
+       1
+      ]
+     }
+    }
+   },
+   "balloons": {
+    "detector": "new_A_fullres_default",
+    "found": 1,
+    "of": 3,
+    "detail": {
+     "PDIC_062": {
+      "hit": true,
+      "n_boxes": 2,
+      "anchors": [
+       1
+      ]
+     },
+     "PIT_062": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "PV_062": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     }
+    }
+   },
+   "line_label_false_positives": {
+    "detector": "new_A_fullres_default",
+    "found": 0,
+    "of": 4,
+    "detail": {
+     "RB_570": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "RB_569": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "RB_451": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "RB_453": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     }
+    }
+   }
+  },
+  "new_B_fullres_strict": {
+   "boxes_in_region": 8,
+   "valves": {
+    "detector": "new_B_fullres_strict",
+    "found": 2,
+    "of": 7,
+    "detail": {
+     "reducer_50x25_left": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": [
+       2
+      ]
+     },
+     "gate_valve_bowtie": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "reducer_50x25_right": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "globe_valve_50": {
+      "hit": true,
+      "n_boxes": 2,
+      "anchors": [
+       1
+      ]
+     },
+     "globe_valve_20_left": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "globe_valve_20_right": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "spectacle_blind": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     }
+    }
+   },
+   "balloons": {
+    "detector": "new_B_fullres_strict",
+    "found": 1,
+    "of": 3,
+    "detail": {
+     "PDIC_062": {
+      "hit": true,
+      "n_boxes": 3,
+      "anchors": [
+       1,
+       2
+      ]
+     },
+     "PIT_062": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "PV_062": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     }
+    }
+   },
+   "line_label_false_positives": {
+    "detector": "new_B_fullres_strict",
+    "found": 0,
+    "of": 4,
+    "detail": {
+     "RB_570": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "RB_569": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "RB_451": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "RB_453": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     }
+    }
+   }
+  },
+  "new_C_fullres_loose": {
+   "boxes_in_region": 26,
+   "valves": {
+    "detector": "new_C_fullres_loose",
+    "found": 5,
+    "of": 7,
+    "detail": {
+     "reducer_50x25_left": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": [
+       2
+      ]
+     },
+     "gate_valve_bowtie": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": [
+       2
+      ]
+     },
+     "reducer_50x25_right": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "globe_valve_50": {
+      "hit": true,
+      "n_boxes": 3,
+      "anchors": [
+       1
+      ]
+     },
+     "globe_valve_20_left": {
+      "hit": true,
+      "n_boxes": 2,
+      "anchors": [
+       1
+      ]
+     },
+     "globe_valve_20_right": {
+      "hit": true,
+      "n_boxes": 3,
+      "anchors": [
+       1,
+       2
+      ]
+     },
+     "spectacle_blind": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     }
+    }
+   },
+   "balloons": {
+    "detector": "new_C_fullres_loose",
+    "found": 3,
+    "of": 3,
+    "detail": {
+     "PDIC_062": {
+      "hit": true,
+      "n_boxes": 4,
+      "anchors": [
+       1,
+       2
+      ]
+     },
+     "PIT_062": {
+      "hit": true,
+      "n_boxes": 3,
+      "anchors": [
+       2
+      ]
+     },
+     "PV_062": {
+      "hit": true,
+      "n_boxes": 4,
+      "anchors": [
+       2
+      ]
+     }
+    }
+   },
+   "line_label_false_positives": {
+    "detector": "new_C_fullres_loose",
+    "found": 0,
+    "of": 4,
+    "detail": {
+     "RB_570": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "RB_569": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "RB_451": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "RB_453": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     }
+    }
+   }
+  },
+  "new_D_downscaled": {
+   "boxes_in_region": 1,
+   "valves": {
+    "detector": "new_D_downscaled",
+    "found": 0,
+    "of": 7,
+    "detail": {
+     "reducer_50x25_left": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "gate_valve_bowtie": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "reducer_50x25_right": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "globe_valve_50": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "globe_valve_20_left": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "globe_valve_20_right": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "spectacle_blind": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     }
+    }
+   },
+   "balloons": {
+    "detector": "new_D_downscaled",
+    "found": 1,
+    "of": 3,
+    "detail": {
+     "PDIC_062": {
+      "hit": true,
+      "n_boxes": 1,
+      "anchors": [
+       1
+      ]
+     },
+     "PIT_062": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "PV_062": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     }
+    }
+   },
+   "line_label_false_positives": {
+    "detector": "new_D_downscaled",
+    "found": 0,
+    "of": 4,
+    "detail": {
+     "RB_570": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "RB_569": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "RB_451": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     },
+     "RB_453": {
+      "hit": false,
+      "n_boxes": 0,
+      "anchors": []
+     }
+    }
+   }
+  }
+ }
+}

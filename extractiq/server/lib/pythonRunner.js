@@ -1,8 +1,8 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 
-export function runJsonPython(scriptPath, args, { timeoutMs = 120000 } = {}) {
-  const configuredPython = process.env.PYTHON || process.env.PYTHON_EXE || "";
+export function runJsonPython(scriptPath, args, { timeoutMs = 120000, python: pythonOverride } = {}) {
+  const configuredPython = pythonOverride || process.env.PYTHON || process.env.PYTHON_EXE || "";
   const python = configuredPython
     ? path.isAbsolute(configuredPython)
       ? configuredPython

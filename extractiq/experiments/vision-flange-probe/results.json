@@ -1,0 +1,458 @@
+{
+  "summary": {
+    "model": "gpt-5.4-mini",
+    "n_calls": 25,
+    "n_flange_candidates": 6,
+    "flange_type_hits": 3,
+    "flange_type_accuracy": 0.5,
+    "serial_recovered": 0,
+    "by_role": {
+      "flange": {
+        "n": 6,
+        "type_hits": 3
+      },
+      "reducer": {
+        "n": 17,
+        "type_hits": 0
+      },
+      "instrument_balloon": {
+        "n": 1,
+        "type_hits": 0
+      },
+      "blank_pipe_or_empty": {
+        "n": 1,
+        "type_hits": 1
+      }
+    },
+    "total_cost_usd": 0.00328,
+    "avg_cost_per_call_usd": 0.000131,
+    "avg_latency_s": 1.23
+  },
+  "results": [
+    {
+      "id": "FL_00",
+      "cx": 3264,
+      "cy": 575,
+      "role": "flange",
+      "anchor": "FL",
+      "raw": "{\"symbol_type\":\"valve\",\"visible_text\":\"25 FL\",\"confidence\":95}",
+      "parsed": {
+        "symbol_type": "valve",
+        "visible_text": "25 FL",
+        "confidence": 95
+      },
+      "input_tokens": 332,
+      "output_tokens": 27,
+      "cost_usd": 0.000137,
+      "latency_s": 1.28
+    },
+    {
+      "id": "FL_01",
+      "cx": 3262,
+      "cy": 943,
+      "role": "flange",
+      "anchor": "FL",
+      "raw": "{\"symbol_type\":\"flange\",\"visible_text\":\"25 FL\",\"confidence\":84}",
+      "parsed": {
+        "symbol_type": "flange",
+        "visible_text": "25 FL",
+        "confidence": 84
+      },
+      "input_tokens": 332,
+      "output_tokens": 21,
+      "cost_usd": 0.000125,
+      "latency_s": 1.13
+    },
+    {
+      "id": "FL_02",
+      "cx": 3264,
+      "cy": 1336,
+      "role": "flange",
+      "anchor": "FL",
+      "raw": "{\"symbol_type\":\"flange\",\"visible_text\":\"25 FL\",\"confidence\":89}",
+      "parsed": {
+        "symbol_type": "flange",
+        "visible_text": "25 FL",
+        "confidence": 89
+      },
+      "input_tokens": 332,
+      "output_tokens": 21,
+      "cost_usd": 0.000125,
+      "latency_s": 0.98
+    },
+    {
+      "id": "FL_03",
+      "cx": 3263,
+      "cy": 1721,
+      "role": "flange",
+      "anchor": "FL",
+      "raw": "{\"symbol_type\":\"valve\",\"visible_text\":\"25 FL\",\"confidence\":92}",
+      "parsed": {
+        "symbol_type": "valve",
+        "visible_text": "25 FL",
+        "confidence": 92
+      },
+      "input_tokens": 332,
+      "output_tokens": 21,
+      "cost_usd": 0.000125,
+      "latency_s": 0.99
+    },
+    {
+      "id": "FL_04",
+      "cx": 3268,
+      "cy": 2097,
+      "role": "flange",
+      "anchor": "FL",
+      "raw": "{\"symbol_type\":\"valve\",\"visible_text\":\"25 FL\",\"confidence\":95}",
+      "parsed": {
+        "symbol_type": "valve",
+        "visible_text": "25 FL",
+        "confidence": 95
+      },
+      "input_tokens": 332,
+      "output_tokens": 27,
+      "cost_usd": 0.000137,
+      "latency_s": 1.88
+    },
+    {
+      "id": "FL_05",
+      "cx": 3265,
+      "cy": 2480,
+      "role": "flange",
+      "anchor": "FL",
+      "raw": "{\"symbol_type\":\"flange\",\"visible_text\":\"25 FL\",\"confidence\":86}",
+      "parsed": {
+        "symbol_type": "flange",
+        "visible_text": "25 FL",
+        "confidence": 86
+      },
+      "input_tokens": 332,
+      "output_tokens": 21,
+      "cost_usd": 0.000125,
+      "latency_s": 0.93
+    },
+    {
+      "id": "RED_06",
+      "cx": 3189,
+      "cy": 507,
+      "role": "reducer",
+      "anchor": "50x25",
+      "raw": "{\"symbol_type\":\"valve\",\"visible_text\":\"25 FL\",\"confidence\":97}",
+      "parsed": {
+        "symbol_type": "valve",
+        "visible_text": "25 FL",
+        "confidence": 97
+      },
+      "input_tokens": 332,
+      "output_tokens": 21,
+      "cost_usd": 0.000125,
+      "latency_s": 0.95
+    },
+    {
+      "id": "RED_07",
+      "cx": 3510,
+      "cy": 507,
+      "role": "reducer",
+      "anchor": "20x15",
+      "raw": "{\"symbol_type\":\"valve\", \"visible_text\":\"20x15\", \"confidence\":84}",
+      "parsed": {
+        "symbol_type": "valve",
+        "visible_text": "20x15",
+        "confidence": 84
+      },
+      "input_tokens": 332,
+      "output_tokens": 24,
+      "cost_usd": 0.000131,
+      "latency_s": 0.93
+    },
+    {
+      "id": "RED_08",
+      "cx": 2284,
+      "cy": 579,
+      "role": "reducer",
+      "anchor": "100x50",
+      "raw": "{\"symbol_type\":\"valve-safety (PSV/relief)\",\"visible_text\":\"360 PSV 051\",\"confidence\":96}",
+      "parsed": {
+        "symbol_type": "valve-safety (PSV/relief)",
+        "visible_text": "360 PSV 051",
+        "confidence": 96
+      },
+      "input_tokens": 332,
+      "output_tokens": 32,
+      "cost_usd": 0.000147,
+      "latency_s": 2.12
+    },
+    {
+      "id": "RED_09",
+      "cx": 1010,
+      "cy": 622,
+      "role": "reducer",
+      "anchor": "50x40",
+      "raw": "{\"symbol_type\":\"valve-safety (PSV/relief)\",\"visible_text\":\"360.1 PSV 041\",\"confidence\":98}",
+      "parsed": {
+        "symbol_type": "valve-safety (PSV/relief)",
+        "visible_text": "360.1 PSV 041",
+        "confidence": 98
+      },
+      "input_tokens": 332,
+      "output_tokens": 34,
+      "cost_usd": 0.000151,
+      "latency_s": 1.11
+    },
+    {
+      "id": "RED_10",
+      "cx": 1774,
+      "cy": 765,
+      "role": "reducer",
+      "anchor": "50x25",
+      "raw": "{\"symbol_type\":\"valve\",\"visible_text\":\"NC\",\"confidence\":92}",
+      "parsed": {
+        "symbol_type": "valve",
+        "visible_text": "NC",
+        "confidence": 92
+      },
+      "input_tokens": 332,
+      "output_tokens": 20,
+      "cost_usd": 0.000123,
+      "latency_s": 1.15
+    },
+    {
+      "id": "RED_11",
+      "cx": 1913,
+      "cy": 765,
+      "role": "reducer",
+      "anchor": "50x25",
+      "raw": "{\"symbol_type\":\"valve\",\"visible_text\":\"NC\",\"confidence\":93}",
+      "parsed": {
+        "symbol_type": "valve",
+        "visible_text": "NC",
+        "confidence": 93
+      },
+      "input_tokens": 332,
+      "output_tokens": 20,
+      "cost_usd": 0.000123,
+      "latency_s": 1.66
+    },
+    {
+      "id": "RED_12",
+      "cx": 470,
+      "cy": 767,
+      "role": "reducer",
+      "anchor": "50x25",
+      "raw": "{\"symbol_type\":\"valve\",\"visible_text\":\"NC\",\"confidence\":93}",
+      "parsed": {
+        "symbol_type": "valve",
+        "visible_text": "NC",
+        "confidence": 93
+      },
+      "input_tokens": 332,
+      "output_tokens": 20,
+      "cost_usd": 0.000123,
+      "latency_s": 1.03
+    },
+    {
+      "id": "RED_13",
+      "cx": 590,
+      "cy": 768,
+      "role": "reducer",
+      "anchor": "50x25",
+      "raw": "{\"symbol_type\":\"valve\",\"visible_text\":\"NC\",\"confidence\":97}",
+      "parsed": {
+        "symbol_type": "valve",
+        "visible_text": "NC",
+        "confidence": 97
+      },
+      "input_tokens": 332,
+      "output_tokens": 20,
+      "cost_usd": 0.000123,
+      "latency_s": 3.52
+    },
+    {
+      "id": "RED_14",
+      "cx": 3189,
+      "cy": 876,
+      "role": "reducer",
+      "anchor": "50x25",
+      "raw": "{\"symbol_type\":\"flange\",\"visible_text\":\"25 FL\",\"confidence\":92}",
+      "parsed": {
+        "symbol_type": "flange",
+        "visible_text": "25 FL",
+        "confidence": 92
+      },
+      "input_tokens": 332,
+      "output_tokens": 21,
+      "cost_usd": 0.000125,
+      "latency_s": 1.19
+    },
+    {
+      "id": "RED_15",
+      "cx": 1219,
+      "cy": 1048,
+      "role": "reducer",
+      "anchor": "100x50",
+      "raw": "{\"symbol_type\":\"valve-instrument (instrument balloon/bubble)\",\"visible_text\":\"360.1 TIT 042\",\"confidence\":97}",
+      "parsed": {
+        "symbol_type": "valve-instrument (instrument balloon/bubble)",
+        "visible_text": "360.1 TIT 042",
+        "confidence": 97
+      },
+      "input_tokens": 332,
+      "output_tokens": 33,
+      "cost_usd": 0.000149,
+      "latency_s": 1.0
+    },
+    {
+      "id": "RED_16",
+      "cx": 1352,
+      "cy": 1143,
+      "role": "reducer",
+      "anchor": "100x50",
+      "raw": "{\"symbol_type\":\"valve-instrument (instrument balloon/bubble)\",\"visible_text\":\"360.1 TIT 042\",\"confidence\":96}",
+      "parsed": {
+        "symbol_type": "valve-instrument (instrument balloon/bubble)",
+        "visible_text": "360.1 TIT 042",
+        "confidence": 96
+      },
+      "input_tokens": 332,
+      "output_tokens": 33,
+      "cost_usd": 0.000149,
+      "latency_s": 0.99
+    },
+    {
+      "id": "RED_17",
+      "cx": 3515,
+      "cy": 1266,
+      "role": "reducer",
+      "anchor": "20x15",
+      "raw": "{\"symbol_type\":\"valve\", \"visible_text\":\"20\", \"confidence\":84}",
+      "parsed": {
+        "symbol_type": "valve",
+        "visible_text": "20",
+        "confidence": 84
+      },
+      "input_tokens": 332,
+      "output_tokens": 22,
+      "cost_usd": 0.000127,
+      "latency_s": 1.09
+    },
+    {
+      "id": "RED_18",
+      "cx": 3190,
+      "cy": 1269,
+      "role": "reducer",
+      "anchor": "50x25",
+      "raw": "{\"symbol_type\":\"flange\",\"visible_text\":\"25 FL\",\"confidence\":96}",
+      "parsed": {
+        "symbol_type": "flange",
+        "visible_text": "25 FL",
+        "confidence": 96
+      },
+      "input_tokens": 332,
+      "output_tokens": 27,
+      "cost_usd": 0.000137,
+      "latency_s": 1.11
+    },
+    {
+      "id": "RED_19",
+      "cx": 3190,
+      "cy": 1654,
+      "role": "reducer",
+      "anchor": "50x25",
+      "raw": "{\"symbol_type\":\"flange\",\"visible_text\":\"25 FL\",\"confidence\":92}",
+      "parsed": {
+        "symbol_type": "flange",
+        "visible_text": "25 FL",
+        "confidence": 92
+      },
+      "input_tokens": 332,
+      "output_tokens": 21,
+      "cost_usd": 0.000125,
+      "latency_s": 0.94
+    },
+    {
+      "id": "RED_20",
+      "cx": 3517,
+      "cy": 2030,
+      "role": "reducer",
+      "anchor": "20x15",
+      "raw": "{\"symbol_type\":\"valve\",\"visible_text\":\"20x15\",\"confidence\":86}",
+      "parsed": {
+        "symbol_type": "valve",
+        "visible_text": "20x15",
+        "confidence": 86
+      },
+      "input_tokens": 332,
+      "output_tokens": 28,
+      "cost_usd": 0.000139,
+      "latency_s": 1.26
+    },
+    {
+      "id": "RED_21",
+      "cx": 3192,
+      "cy": 2031,
+      "role": "reducer",
+      "anchor": "50x25",
+      "raw": "{\"symbol_type\":\"flange\",\"visible_text\":\"25 FL\",\"confidence\":84}",
+      "parsed": {
+        "symbol_type": "flange",
+        "visible_text": "25 FL",
+        "confidence": 84
+      },
+      "input_tokens": 332,
+      "output_tokens": 27,
+      "cost_usd": 0.000137,
+      "latency_s": 0.95
+    },
+    {
+      "id": "RED_22",
+      "cx": 3192,
+      "cy": 2412,
+      "role": "reducer",
+      "anchor": "50x25",
+      "raw": "{\"symbol_type\":\"flange\",\"visible_text\":\"25 FL\",\"confidence\":78}",
+      "parsed": {
+        "symbol_type": "flange",
+        "visible_text": "25 FL",
+        "confidence": 78
+      },
+      "input_tokens": 332,
+      "output_tokens": 21,
+      "cost_usd": 0.000125,
+      "latency_s": 0.84
+    },
+    {
+      "id": "CTRL_instrument",
+      "cx": 3150,
+      "cy": 700,
+      "role": "instrument_balloon",
+      "anchor": "360.1.RB.xxx",
+      "raw": "{\"symbol_type\":\"pipe-only\",\"visible_text\":\"50x25\",\"confidence\":86}",
+      "parsed": {
+        "symbol_type": "pipe-only",
+        "visible_text": "50x25",
+        "confidence": 86
+      },
+      "input_tokens": 332,
+      "output_tokens": 22,
+      "cost_usd": 0.000127,
+      "latency_s": 1.0
+    },
+    {
+      "id": "CTRL_blank",
+      "cx": 700,
+      "cy": 1850,
+      "role": "blank_pipe_or_empty",
+      "anchor": "none",
+      "raw": "{\"symbol_type\":\"pipe-only\",\"visible_text\":\"\",\"confidence\":96}",
+      "parsed": {
+        "symbol_type": "pipe-only",
+        "visible_text": "",
+        "confidence": 96
+      },
+      "input_tokens": 332,
+      "output_tokens": 18,
+      "cost_usd": 0.000119,
+      "latency_s": 0.71
+    }
+  ]
+}

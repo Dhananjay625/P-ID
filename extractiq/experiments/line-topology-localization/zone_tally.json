@@ -1,0 +1,99 @@
+{
+ "note": "box assigned to a zone by CENTRE containment; zones read off the render by eye, rects published for re-check",
+ "zones_px": {
+  "notes_block": [
+   140,
+   2030,
+   1400,
+   2500
+  ],
+  "approval_revision": [
+   780,
+   2480,
+   3960,
+   2740
+  ],
+  "border_numerals_top": [
+   0,
+   0,
+   3969,
+   60
+  ],
+  "border_numerals_bottom": [
+   0,
+   2750,
+   3969,
+   2806
+  ],
+  "border_letters_left": [
+   0,
+   0,
+   60,
+   2806
+  ],
+  "border_letters_right": [
+   3910,
+   0,
+   3969,
+   2806
+  ],
+  "title_block_right": [
+   3400,
+   2480,
+   3969,
+   2806
+  ],
+  "redaction_mid": [
+   1860,
+   1845,
+   2540,
+   2385
+  ],
+  "redaction_title": [
+   1430,
+   2490,
+   2320,
+   2660
+  ],
+  "redaction_bottom": [
+   800,
+   2630,
+   1330,
+   2700
+  ]
+ },
+ "old_uncapped_total": 281,
+ "new_total": 171,
+ "old_in_fp_zones": {
+  "notes_block": 25,
+  "approval_revision": 11,
+  "border_numerals_top": 0,
+  "border_numerals_bottom": 0,
+  "border_letters_left": 1,
+  "border_letters_right": 1,
+  "title_block_right": 0
+ },
+ "new_in_fp_zones": {
+  "notes_block": 0,
+  "approval_revision": 0,
+  "border_numerals_top": 0,
+  "border_numerals_bottom": 0,
+  "border_letters_left": 0,
+  "border_letters_right": 0,
+  "title_block_right": 0
+ },
+ "old_in_redaction": {
+  "redaction_mid": 0,
+  "redaction_title": 0,
+  "redaction_bottom": 0
+ },
+ "new_in_redaction": {
+  "redaction_mid": 0,
+  "redaction_title": 0,
+  "redaction_bottom": 0
+ },
+ "old_fp_zone_total": 38,
+ "new_fp_zone_total": 0,
+ "old_redaction_total": 0,
+ "new_redaction_total": 0
+}

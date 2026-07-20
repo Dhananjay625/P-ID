@@ -30,6 +30,10 @@ import { isDuplicateDetection, mergeDuplicateDetections } from "../server/lib/du
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const DOC_IDS = {
+  // The ONLY document with a ground-truth register, and so the only one `scoreGroundTruth.mjs` can
+  // score. It was absent from this map until 2026-07-17, which is why every historical P/R sweep ran
+  // from uncommitted job scratch (`sweep_ro.sh`) and left nothing reproducible behind.
+  "DOC-EXAMPLE": "doc-1784027324373-w7og0evs",
   "01062": "doc-1781362288644-qdvbvy05",
   "01063": "doc-1781362288641-6hpo9h7w",
   "01064": "doc-1781362288641-1w2mi7o7",

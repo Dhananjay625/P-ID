@@ -20,6 +20,7 @@ import {
   insertOcrResult,
   insertPage,
   insertProcessingLog,
+  insertSymbolDetection,
   insertTile,
   insertValidatedExtraction,
   makeId,
@@ -98,6 +99,11 @@ export async function processDocument({ appRoot, db, documentId, documentFullPat
     let symbolDetections = [];
     try {
       symbolDetections = await detectPageSymbols({ appRoot, page });
+      symbolDetections.forEach((symbol) => insertSymbolDetection(db, {
+        ...symbol,
+        documentId: symbol.documentId || document.id,
+        pageNumber: symbol.pageNumber || page.pageNumber
+      }));
       log("symbol_detection", `Detected ${symbolDetections.length} visual symbol candidate(s).`, { pageNumber: page.pageNumber });
     } catch (error) {
       log("symbol_detection", "Visual symbol detection unavailable; continuing with OCR-only candidates.", {

@@ -1,3 +1,25 @@
+# Python environments for ExtractIQ's native scripts. There are two, kept separate
+# because paddleocr 3.x pulls a large paddlex tree while render/symbol need fitz/torch
+# that the OCR env does not. The Node side selects them via env vars (see .env.example):
+#   PYTHON     -> render/crop/symbol interpreter (.venv-ocr)
+#   PYTHON_OCR -> OCR interpreter                (.venv-ocr5); falls back to PYTHON if unset
+#
+# ── OCR env: PaddleOCR 3.x / PP-OCRv5 (.venv-ocr5, used by paddle_ocr.py) ──────────────
+#   python3 -m venv .venv-ocr5
+#   .venv-ocr5/bin/pip install paddlepaddle==3.0.0 paddleocr==3.1.1
+# paddlex==3.1.3 is pulled in transitively (PP-OCRv5 pipeline + model downloads); opencv,
+# numpy 2.x and pillow arrive as its deps. PP-OCRv5 mobile det/rec + text-line orientation
+# models download on first run to ~/.paddlex/official_models. paddle_ocr.py pins the
+# *mobile* models — the server models are too slow on CPU for the 60 s/tile timeout.
+# Verified on macOS arm64, Python 3.12.
+#
+#   paddlepaddle==3.0.0
+#   paddleocr==3.1.1
+#
+# ── Render / symbol env: PaddleOCR 2.7.3 + PyMuPDF + Torch (.venv-ocr) ─────────────────
+# Serves render_document.py (fitz), crop_metrics.py (PIL) and detect_symbols_yolo.py
+# (cv2 + torch/ultralytics). The pins below build this env; add torch + ultralytics for
+# the YOLO symbol detector.
 paddlepaddle==2.6.2
 paddleocr==2.7.3
 numpy==1.26.4

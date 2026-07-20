@@ -1,0 +1,5 @@
+# Large / regenerable artifacts — never commit the dataset or trained weights.
+raw/
+dataset/
+runs/
+*.pt

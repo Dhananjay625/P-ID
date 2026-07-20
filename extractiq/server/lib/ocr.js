@@ -10,7 +10,12 @@ export async function runOCR({ appRoot, tile }) {
     "--document-id", tile.documentId,
     "--page-number", String(tile.pageNumber),
     "--source-tile-id", tile.id
-  ], { timeoutMs: 60000 });
+  ], {
+    timeoutMs: 60000,
+    // OCR runs in its own PaddleOCR 3.x / PP-OCRv5 env, separate from the render/symbol
+    // interpreter (PYTHON). Falls back to PYTHON when PYTHON_OCR is unset.
+    python: process.env.PYTHON_OCR || undefined
+  });
 
   return (payload.results || []).map((result) => ({
     ...result,

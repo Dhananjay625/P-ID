@@ -4,6 +4,574 @@ Every change made to this project by an AI agent (Claude), with what changed, wh
 
 ---
 
+## 2026-07-19 — PP-OCRv5 / PaddleOCR 3.0 upgrade COMPLETED and wired in. OCR now runs on PP-OCRv5; render/symbol untouched.
+
+Finished the upgrade the entry below paused. Disk is no longer full (~12 GB free), and `.venv-ocr5`
+already had the full stack installed (`paddleocr 3.1.1`, `paddlepaddle 3.0.0`, `paddlex 3.1.3`,
+Python 3.12), with PP-OCRv5 models cached in `~/.paddlex/official_models`. Verified against real tiles,
+then flipped OCR over. Closes OCR audit finding #2 (`predict()` shape returned `[]`).
+
+### What changed (code)
+- **`server/scripts/paddle_ocr.py` — rewrote the result parser for the 3.x `predict()` / `OCRResult`
+  shape.** `flatten_paddle_result` now handles the dict form (parallel `rec_texts` / `rec_scores` +
+  per-line `rec_polys`, falling back to xyxy `rec_boxes`) AND still parses the legacy 2.x
+  `[box,[text,conf]]` lists. Constructor uses the 3.x API with a TypeError fallback to the old ONNX/2.x
+  constructor. **The `{ok, results:[{id, documentId, pageNumber, sourceTileId, rawText, cleanedText,
+  bbox, confidence, provider}]}` JSON contract is unchanged.**
+- **Pinned the PP-OCRv5 *mobile* det/rec models on purpose.** The 3.x default is the *server* pair,
+  which on this CPU box did not finish a single tile in >13 min — a non-starter against the 60 s/tile
+  timeout. Mobile measured **INIT 8.7 s + PREDICT 9.3 s ≈ 18 s/tile** and read **62 lines** off a real
+  tile (`page-1-tile-1-1.png`: "CORROSION INHIBITOR", "00710200DPFM01069", …). `use_textline_orientation=True`
+  is on (0/180 handling; PP-OCRv5 detection adds rotated/vertical — the audit-#5 lever).
+- **Decoupled OCR's interpreter from render/symbol.** Added a `PYTHON_OCR` env var (falls back to
+  `PYTHON`). `server/lib/pythonRunner.js` takes an optional `python` override; `server/lib/ocr.js`
+  passes `process.env.PYTHON_OCR`. **Why:** `.venv-ocr5` has the paddle stack but NOT `fitz` (needed by
+  `render_document.py`) or `torch`/`ultralytics` (needed by `detect_symbols_yolo.py`) — a global
+  `PYTHON` flip would have silently broken rendering and symbol detection. `.env` now sets
+  `PYTHON=.venv-ocr/bin/python3` (render/symbol, unchanged) and `PYTHON_OCR=.venv-ocr5/bin/python3` (OCR).
+- **Docs:** `.env.example` documents both interpreters; `server/scripts/ocr-requirements.txt` now
+  describes both envs (PP-OCRv5 `.venv-ocr5` + legacy render/symbol `.venv-ocr`).
+
+### Verified
+- `paddle_ocr.py` standalone on a real tile → `ok:true`, 62 results, sane tile-coord bboxes.
+- End-to-end through `runOCR({appRoot, tile})` with `PYTHON_OCR` set → 62 results, confidence normalized
+  0–100, bbox mapped to page coords, `provider:"paddleocr"`.
+- Full JS unit suite: **117 passed, 0 failed**.
+
+### Not done (out of scope / separate findings)
+- Cross-tile OCR de-dup (audit #1), OCR-failure blast radius (#3), sequential-tile perf (#6), and full
+  vertical-text recall tuning (#5 beyond enabling the classifier) are unchanged — separate work items.
+- The broken partial from the prior attempt is now the working `.venv-ocr5`; nothing to delete.
+
+## 2026-07-19 — Clarified: symbol model fine-tuning is NOT needed now, and the image dataset isn't downloaded anyway. Investigation only — no changes.
+
+Question raised: "do we now need the data downloaded to fine-tune the symbol model?" Checked the on-disk state.
+
+- **Current detector needs only `best.pt`, which is present** (`experiments/yolo-symbol-detection/raw/p-id-symbols/best.pt`,
+  371 MB — the PRETRAINED `p-id-symbols` model, not fine-tuned). Inference requires no dataset. It is the
+  working baseline (15–16/16 valve recall; confirmed "doing good").
+- **Fine-tuning would still require downloading images.** The clone has labels + lists only — `labels.zip`
+  (6.6 MB), `train.txt`, `val.txt`, `dataset.yaml`, plus `train.py`/`prepare_data.py` — but **zero image
+  files**. `train.txt`/`val.txt` are lists of image PATHS; the actual images are not in the repo.
+- **Blocked regardless: disk is 100% full**, so downloading the image set + training (torch + checkpoint
+  scratch space) is not feasible until space is freed.
+- **Decision: do not fine-tune now.** It is an optional precision lever — the only weakness the audit found in
+  the pretrained model is noisy per-class LABELS (localization is strong), which fine-tuning would mainly help.
+  Not today's bottleneck. Tasks #6/#8 (download + train) stay parked; pretrained `best.pt` is the honest
+  "good enough" baseline.
+
+## 2026-07-19 — PP-OCRv5 upgrade ATTEMPTED and PAUSED (disk full). No repo code/config changed; current OCR untouched.
+
+Acted on the recommended lever from the audit entry below (upgrade PaddleOCR 2.7.3 -> PP-OCRv5 / 3.x). The
+upgrade was started safely and then paused by operator decision because the machine ran out of disk. Logged
+so the next attempt starts from the real state, not a guess.
+
+### What we found before touching anything
+- Current OCR env: `.venv-ocr` = **paddleocr 2.7.3 + paddlepaddle 2.6.2, Python 3.12.11** (PP-OCRv4-era ONNX
+  models in `server/scripts/onnx-models/`). Platform: macOS arm64.
+- arm64 wheels for the upgrade DO exist (paddlepaddle up to 3.3.1, paddleocr up to 3.7.0) — availability was
+  never the blocker.
+
+### What was actually attempted (deliberately non-destructive)
+- Built a **parallel** venv `.venv-ocr5` (NOT touching the working `.venv-ocr`) and ran
+  `pip install paddlepaddle==3.0.0 paddleocr==3.1.1`. Rationale: if 3.x failed on Apple Silicon, current OCR
+  keeps working.
+- Install died at the end with **`OSError: [Errno 28] No space left on device`**. `df /System/Volumes/Data`
+  showed the data volume **100% full** (~380 MB free of 228 GB) — a machine-wide condition, not a repo issue.
+
+### Why full paddleocr 3.x is a poor fit on this box anyway
+`paddleocr==3.1.1` does not just pull `paddlepaddle` — it requires `paddlex[ie,multimodal,ocr,trans]`, which
+drags in **langchain, openai, modelscope, scikit-learn, scipy, pandas, tokenizers** and more: realistically
+**3–5 GB installed** for what should be plain OCR. That is a lot of permanent bloat to bolt onto the pipeline.
+
+### Cleanup done this session (safe, reversible only)
+- Purged the pip cache (regenerable): reclaimed ~620 MB -> ~1.0 GB free. Still not enough for the 3.x tree.
+- A broken partial `extractiq/.venv-ocr5` (~147 MB) remains; the destructive-command gate blocks the agent from
+  `rm -rf`, so it must be removed by the operator: `rm -rf extractiq/.venv-ocr5`.
+- **No source file, no `.env`, no model, no `.venv-ocr` package was modified.** OCR still runs exactly as before.
+
+### Decision: PAUSE until disk is sorted (operator choice)
+Options put to the operator: (A) RapidOCR (onnxruntime) — same PP-OCRv5 det/rec/cls ONNX at ~100 MB footprint,
+fits current disk, matches the existing `use_onnx` design, no paddle/langchain bloat [recommended]; (B) free
+4–5 GB and do the literal `paddlepaddle==3.0.0 + paddleocr==3.1.1` install; (C) pause. **Operator chose (C).**
+
+### For whoever resumes this
+- Preferred path is almost certainly **RapidOCR** given this machine's disk reality; it gets the rotated-text +
+  accuracy win without the multi-GB stack.
+- EITHER path still requires rewriting `paddle_ocr.py`'s result parser for the 3.x `predict()` / `OCRResult`
+  shape — which ALSO closes OCR audit finding #2 (`flatten_paddle_result` returns `[]` on the `predict()` dict
+  shape). Verify against a real tile (`data/renders/*/tiles/page-1-tile-*.png`) before flipping `PYTHON`.
+- Preserve the JSON contract `server/lib/ocr.js` consumes: `{ok:true, results:[{id, documentId, pageNumber,
+  sourceTileId, rawText, cleanedText, bbox:{x,y,width,height}, confidence, provider}]}`, bbox in TILE coords.
+
+## 2026-07-19 — OCR text-detection audit + research on available text models. Research/diagnosis only — no code changed.
+
+Two separate audits (symbol detection vs OCR text detection) followed by an extensive online search for a
+pretrained P&ID text model analogous to the `p-id-symbols` YOLO we adopted for symbols. Written down so the
+next agent does not re-run the same searches or repeat the tempting-but-wrong "just find a P&ID text model" move.
+
+### Audit findings — symbol detection (functionally good; risks are OPERATIONAL, not accuracy)
+
+- **Weights live in a git-ignored `experiments/` path (HIGH, handover risk).** `detect_symbols_yolo.py`
+  defaults `PID_YOLO_WEIGHTS` to `experiments/yolo-symbol-detection/raw/p-id-symbols/best.pt` (371 MB, not in
+  the repo). `symbolDetection.js` even comments "server/ must not import from experiments/" while the default
+  path points straight into it. On a fresh clone the script emits `YOLO_WEIGHTS_MISSING`, and `pipeline.js`
+  swallows that as a **warning and continues OCR-only** — symbol detection silently vanishes on any other
+  machine and the run still reports success. Most likely real-world regression.
+- **371 MB checkpoint reloaded per page (MEDIUM, perf).** Each page is a fresh Python process, so
+  `torch.hub.load` re-instantiates the model every page; first run also has a network dependency on
+  `ultralytics/yolov5`. Fine for single-page P&IDs, heavy for multi-page.
+- **One global `conf=0.25` across all 32 classes (LOW).** No per-class threshold. Not worth changing without
+  per-class recall data. **Recommendation: do NOT touch the detector; relocate/document the weights and make
+  the missing-weights case loud instead of a silent OCR-only fallback.**
+
+### Audit findings — OCR text detection (the weaker system; real bugs live here)
+
+1. **Overlapping tiles are OCR'd twice with no cross-tile de-duplication (HIGH).** `render_document.py` cuts
+   the ~3969x2806 page into **12 tiles (4x3), 180 px overlap**; every tile is OCR'd and results are just
+   concatenated (`ocrResults.push(...)`, no dedup). Text in a seam is read twice, and a tag straddling a seam
+   is truncated differently in each tile -> two *different* partial strings that do NOT collapse (different
+   text keys), so both feed candidate generation. `mergeDuplicateDetections` only runs **after** the LLM on
+   validated rows — far too late to clean the OCR set the candidate builder sees.
+2. **`predict()` result path is incompatible with the parser (HIGH, latent).** `paddle_ocr.py` calls
+   `ocr.ocr(...)` if present else `ocr.predict(...)`, but `flatten_paddle_result` only understands the old
+   `[box, [text, conf]]` list shape. PaddleOCR 3.x `predict()` returns dict-structured `OCRResult` objects ->
+   parser returns `[]` -> **OCR silently yields zero text**. One `pip install -U paddleocr` from a silent wipe.
+3. **OCR failure kills the whole document (MEDIUM, blast radius).** `pipeline.js` re-throws OCR errors (unlike
+   symbol detection, which warns and continues). With 12 tiles/page, any single tile failure aborts the entire
+   extraction.
+4. **ONNX models passed as file paths to `*_model_dir` (MEDIUM, fragility).** `det_model_dir=det.onnx` is a
+   file, not a dir; version-dependent, and the `TypeError` fallback won't catch a wrong-path failure at
+   inference time.
+5. **No 90 degree/270 degree text handling (MEDIUM, P&ID-specific recall).** `use_angle_cls=True` only resolves
+   0/180 per line — it does NOT read vertically-rotated text, which P&IDs use constantly. A whole class of real
+   tags is systematically missed.
+6. **OCR tiles run strictly sequentially (LOW, perf).** One Python process per tile, serial, 60 s timeout each.
+
+### Research — is there a drop-in pretrained P&ID TEXT model like the symbol one? NO.
+
+The `p-id-symbols` YOLO was a lucky find: a domain-specific model trained on P&ID symbols. **That analog does
+not exist for text.** Every serious P&ID digitization paper reads text with a *general-purpose* engine, and
+most treat text as an auxiliary step, not a scored task:
+
+- **Digitize-PID** (Paliwal et al., arXiv 2109.03794; ships the public 500-sheet *Dataset-P&ID*): text via
+  **CRAFT detector + Tesseract recognizer**. No P&ID-specific text weights.
+- **PID2Graph / "Engineering Diagrams to Graphs" transformer** (arXiv 2411.13929, 2024): **CRAFT via EasyOCR**,
+  and explicitly states text detection "serves as an auxiliary mechanism for filtering purposes only, rather
+  than being evaluated" — they don't even score it.
+- **High-density P&ID recognition** (Expert Systems w/ Applications, S0957417421007661, "industrially
+  applicable level"): ~**90% text-string detection / 86% recognition** via a general CNN detector + OCR, tuned
+  per-project.
+
+**Conclusion: the right move for ExtractIQ is not "find a P&ID text model" — it is "pick the strongest general
+text engine and configure it for our constraints" (tiny ~30 px glyphs, dense, rotated tags). That is exactly
+what the SOTA P&ID systems themselves do.** We are already in the right family (PaddleOCR); the levers are
+version and configuration.
+
+### Options surveyed (with the P&ID fit / watch-out for each)
+
+- **A — Upgrade the engine we already have (recommended, lowest risk).** **PaddleOCR 3.0 / PP-OCRv5** (May
+  2025): **+13 pp end-to-end** over PP-OCRv4 (roughly our current ONNX generation); explicitly adds **vertical,
+  rotated, curved** text detection (directly fixes audit #5); ships a **text-line orientation classifier**
+  (PP-LCNet_x1_0_textline_ori, 99.42%) that handles the 90/270 tags `use_angle_cls` misses; default det+rec
+  upgraded mobile -> server. Same DBNet+SVTR family, so it is an in-place model swap in `paddle_ocr.py`.
+  Refs: arXiv 2507.05595; PP-OCRv5 docs; `PaddlePaddle/PP-OCRv5_server_det` on Hugging Face.
+- **B — Detection models the P&ID papers actually trust.** **CRAFT** (small/dense/arbitrarily-rotated regions;
+  used by Digitize-PID and PID2Graph; easiest via EasyOCR) and **DBNet/DBNet++** (segmentation-based, what
+  Paddle uses internally). CRAFT is the most "validated-on-P&IDs" detector to bench head-to-head.
+- **C — Modern general engines to benchmark.** **Surya OCR** — SOTA dense-page line detection (83.3% olmOCR-
+  bench, best <3B params) but **~290 s/img on CPU**, a non-starter for our 12-tiles/page CPU flow without a
+  GPU. **docTR** (Mindee) — rotation-aware, self-contained, slightly lower throughput. **OpenOCR / SVTRv2**
+  (ICCV 2025, beats PP-OCRv4 by 4.5% recognition) — SOTA recognizer, more integration work. **MMOCR** — widest
+  model zoo, heavier framework.
+- **D — Closest domain-specific packaged system: eDOCr** (GitHub javvi51/eDOCr, **MIT**). Pip-installable OCR
+  *for mechanical engineering drawings* (keras-ocr based; pretrained recognizers for dimensions, info-blocks,
+  GD&T). Caveat: tuned for **mechanical part drawings, not P&IDs**, so its recognizers won't match our tag
+  grammar out of the box — but its box-detection + custom-alphabet training tooling is reusable if we ever want
+  a P&ID-tag-specific recognizer.
+
+### Recommended order (deferred — no code changed here)
+
+1. **Upgrade to PaddleOCR PP-OCRv5 / 3.0** and enable the text-line orientation classifier — same engine family,
+   minimal code change, and the only option that directly fixes the rotated-tag recall gap while adding +13 pp.
+2. **Benchmark CRAFT (via EasyOCR) as the detector** against the ground-truth page before committing.
+3. **Skip Surya** on CPU (290 s/img).
+4. **Keep recognition swap (SVTRv2/PARSeq) as a later lever**, only if recognition — not detection — is the
+   bottleneck after the v5 upgrade.
+5. Independently, fix the two OCR bugs that bite regardless of engine: **seam-dedup (audit #1)** and
+   **`flatten_paddle_result` hardening for the `predict()` shape (audit #2)**.
+
+Raw evidence: web search + paper reads on 2026-07-19 (Digitize-PID, PID2Graph transformer, high-density P&ID
+ESWA paper, PaddleOCR 3.0 technical report, eDOCr/OpenOCR/docTR/MMOCR repos, 2026 OCR-engine comparisons).
+
+## 2026-07-19 — Fixed the real "open a document, see 0 rows" bug (rows now load on select)
+
+The recurring "0 rows" a viewer saw when opening a processed drawing was **not only a stale tab** — it
+was a genuine gap: the client only ever populated the register from a live `runExtraction()` call. When
+you selected a previously-processed document, `resetReviewState()` cleared `rows` to `[]` and nothing
+reloaded the stored extractions, so the table stayed empty even though the DB held them. Every doc
+looked "broken" until you re-ran the (paid) pipeline.
+
+**Fix (no pipeline re-run, no LLM cost):**
+- `server/index.js` — new read-only route `GET /api/documents/:id/rows`. Returns the document's stored
+  `validated_extractions` (all pages) shaped **identically** to `/process`'s `result.rows` via the
+  existing `mapReviewItemToLegacyRow`, so the client treats them the same. Imports `getPages` +
+  `getValidatedExtractions` (the latter added last session) from storage.
+- `src/main.tsx` — added `loadStoredRows(documentId)` and a `useEffect` keyed on `source?.documentId`
+  that calls it once per document open. `runExtraction()` still overwrites with the live result on the
+  same doc, so no conflict.
+
+**Verified (headless, real DB/endpoints the UI calls):** `/rows` → HTTP 200; returns 141 rows for
+`doc-…em1pohi9` and 124 for `doc-…qdvbvy05` with correct row shape (tag, sourcePage, sourceType,
+confidenceScore). `tsc --noEmit` clean; Vite transforms `main.tsx` with HTTP 200 (no compile error);
+frontend serves `<title>ExtractIQ</title>`. Backend was restarted to pick up the new route.
+
+**Effect for the user:** open any processed document in the app (hard-refresh once to load the new
+client bundle) and its register now fills immediately — no re-extraction, no waiting, no "0 rows".
+
+## 2026-07-19 — Full 9-doc re-extraction with YOLO live + scored the one ground-truth doc
+
+Ran the full pipeline (render→OCR→YOLO→LLM) on all 9 image documents via the running app; all returned
+HTTP 200 and produced rows (729 validated rows total, 1248 YOLO symbols). Confirmed the app serves them
+(overlays API returns the persisted rows + symbols per doc).
+
+**Scored the one document with a ground-truth register** (Example P&ID, 103-row manager register, 86
+distinct tags) using the committed `scripts/scoreGroundTruth.mjs` exports against the live DB rows —
+NOT the answer key leaking into the pipeline; the scorer reads the register at runtime and `server/`
+imports nothing from it.
+
+| Example-P&ID run | rows | precision | recall | F1 |
+|---|---|---|---|---|
+| single-run (this sweep, COLLAPSED) | 21 | 0.190 | 0.047 | 0.075 |
+| **3-run review (union recovery)** | **39** | **0.615** | **0.279** | **0.384** |
+
+- The single run collapsed (documented LLM variance: model omits `unknown`-category rows). Multi-run
+  review recovered it 21→39 rows, 4→24 true positives — exactly what that mode is for.
+- **The other 8 documents have NO ground truth; their correctness is unmeasured** — row counts are
+  volume, not accuracy. Do not quote an accuracy number for them.
+- **YOLO did NOT move register recall.** Recall is text/OCR + LLM bound; symbols only add candidates.
+  YOLO's proven win remains symbol localization (task #13), not tag recall. Recall 0.279 sits below the
+  ~0.65 OCR ceiling / ~0.78 printable-tag ceiling — recoverable recall is being left on the table
+  (OCR yield loss + candidates not converted to rows), independent of the detector.
+
+**Operational note (not a bug):** the review UI does not auto-refresh the register after a reprocess,
+so a viewer watching a doc mid-run sees the intermediate "0/1 rows" state while `replaceDocument-
+ProcessingData` clears then refills. The backend/overlays API always serve the true count (verified
+doc-…qdvbvy05 = 124 rows live while the tab showed 0). A hard refresh shows the real state; an
+auto-refresh-after-processing hook in `src/main.tsx` would remove the confusion.
+
+## 2026-07-19 — YOLO detector wired into the live app + surfaced in the review UI (Tasks #9, #11)
+
+Integrated the task-#13 pretrained YOLOv5 detector end-to-end so it runs inside the real pipeline and
+its detections are visible on the drawing, then verified the running site serves them.
+
+**Server.**
+- `server/scripts/detect_symbols_yolo.py` — production detector: SAME CLI + JSON contract as
+  `detect_symbols.py` (drop-in), tiled native-resolution inference + class-agnostic NMS, maps the 33
+  YOLOv5 classes → ExtractIQ `group`/`type`. Emits `{ok, symbols:[{type,group,bbox,confidence,id}]}`.
+- `server/lib/symbolDetection.js` — now calls the YOLO script by default; `SYMBOL_DETECTOR=classical`
+  falls back to the OpenCV detector. Timeout raised to 300 s (tiled CPU inference is slow).
+- `server/lib/storage.js` — new `symbol_detections` table + `insertSymbolDetection` /
+  `replaceDocumentSymbols`; cleared in `replaceDocumentProcessingData`; `getOverlays` now returns a
+  `symbols` array so the overlay API carries them.
+- `server/lib/pipeline.js` — persists detected symbols per page after detection.
+
+**Client (`src/main.tsx`, `src/styles.css`).** Added a `symbols` overlay layer: `SymbolOverlayItem`
+type, a `symbolBoxes` toggle, an orange render layer in `DebugOverlayLayer`, and a **"Symbols (YOLO)"**
+button in the layers menu with a live count. Toggle it on a document to see the detection boxes.
+
+**Backfill utility (`scripts/backfillSymbols.mjs`).** Re-runs ONLY symbol detection over already-stored
+documents (no OCR, no paid LLM) and persists the rows — so existing docs light up without a full,
+cost-bearing reprocess. It also repairs a stale-path issue: the DB holds absolute image paths from the
+repo's former location (`P&ID AI 2` → `PID_AI_2`); the script falls back to the appRoot-relative render
+path when the stored one is gone.
+
+**Bug fixed mid-run.** The symbol `id` (`sym-<type>-<x>-<y>`) is a DB primary key and collided when two
+same-type symbols rounded to the same point after NMS, aborting a page's insert (3 docs got 0 symbols).
+Appended the enumeration index to the id; re-backfill then persisted all docs.
+
+**Verified working (headless, same endpoints the UI calls).**
+- Frontend `127.0.0.1:5173/` → HTTP 200, serves `<title>ExtractIQ</title>` (a stale Vite instance was
+  404-ing on `/` and `/index.html`; restarted the dev server to fix).
+- Backend `127.0.0.1:5174/api/health` → 200; backend restarted on the new code (table auto-migrated).
+- Overlays API for a real doc returns the persisted YOLO symbols (e.g. 120 on `…-6hpo9h7w`: 19 valves,
+  55 instruments, 8 flanges, reducers…), tight bboxes, confidence 91–94.
+- Typecheck clean; 117/117 tests pass.
+- Backfill populated **1248 symbols across all 9 image documents** (67–207 each). The GT page
+  (`…-w7og0evs`) reports 183 — byte-for-byte the same count as the standalone task-#13 run, so the
+  in-app path and the offline eval agree.
+
+**Not done / caveat.** Class labels remain noisy (task #13) — the overlay shows the model's raw `type`,
+which is right on localization but not always on the fine class. The Chrome-extension walkthrough the
+user asked for is still pending only because the browser extension is not yet paired to the session;
+the site itself is confirmed serving symbols.
+
+## 2026-07-19 — BREAKTHROUGH: pretrained YOLOv5 (ch-hristov best.pt) clears the valve wall — retraining NOT required (Task #13)
+
+**The question this answered.** Before spending on a Kaggle retrain, task #13 asked: does the *off-the-shelf*
+`best.pt` from `ch-hristov/p-id-symbols` already beat our broken classical detector on our own held-out
+page? Credential-free, no training. **Answer: yes, decisively.** The valve recall the classical detector
+could never produce (0/16 at any real IoU) is now **15–16/16**.
+
+**What was done.**
+- Cloned `github.com/ch-hristov/p-id-symbols` (AGPL-3.0) into the git-ignored `raw/` (verified ignored
+  from the parent repo's view — the 1.5 GB checkout + 371 MB `best.pt` cannot be committed). It ships a
+  YOLOv5m checkpoint (267 layers, 46.3 M params) and a 33-class `dataset.yaml` (valves, reducer,
+  flange/nozzle, instruments, blinds…).
+- The checkpoint is a *classic* YOLOv5 pickle — it references the yolov5 repo's `models` module, so
+  `ultralytics.YOLO()` cannot unpickle it (`ModuleNotFoundError: No module named 'models'`). Loaded it
+  instead via `torch.hub.load('ultralytics/yolov5', 'custom', …)`, which supplies that module. Loads clean
+  on the existing `.venv-ocr` (torch 2.13.0, CPU).
+- New standalone bridge `experiments/yolo-symbol-detection/eval_pretrained.py`: because the page is
+  3969×2806 and symbols are ~30 px, a single downscaled pass would erase them, so it **tiles the page**
+  (1024 px, 256 px overlap) and runs each tile at native resolution, maps boxes back to full-page px, and
+  de-duplicates the seams with a class-agnostic NMS. Emits the exact schema `score_iou.py` consumes.
+  324 raw dets → **183** after NMS.
+
+**Scored with the committed IoU scorer (`experiments/multiscale-detection/score_iou.py`) — same GT, same
+rules as the 2026-07-18 baseline. This is apples-to-apples:**
+
+| group | pretrained best.pt (IoU≥0.2 / ≥0.5) | classical baseline (IoU≥0.2 / ≥0.5) |
+|---|---|---|
+| **valves** | **1.000 (16/16) / 0.938 (15/16)** | **0.000 / 0.000** |
+| balloons | 1.000 (8/8) / 1.000 (8/8) | 1.000 / 1.000 |
+| line-labels | 0.143 (1/7) / 0.000 | 0.000 (correct — not symbols) |
+| in-region precision | 0.543 / 0.500 | 0.727 |
+| FP-zone junk | 3 | 3 |
+
+**Honest reading of the numbers.**
+- **Recall is the headline and it is real.** The scorer matches boxes to truth *class-agnostically* by
+  overlap, so a valve counts only when a box lands tightly on it — 15/16 valves at the strict IoU≥0.5 is
+  genuine localization, not a labelling artifact. This is the exact bar the 07-18 baseline set (0/16) and
+  it is cleared.
+- **The class labels are noisy — do not trust them yet.** The model over-predicts `sight_glass` (38) and
+  `Instrument_Panel` (32) across the page and mislabels many valves. Localization ≫ classification quality.
+- **Precision 0.50 in-region is understated.** Of the 23 "unmatched" in-region boxes, several are *real*
+  P&ID symbols our truth never annotated — 6 Reducers, 1 Flange_or_Nozzle, 4 Flow_Arrows,
+  Pipe_Insulation — not junk. Truth only enumerates valves/balloons/line-labels, so correct detections of
+  other symbol types are scored as false positives. True precision on "is this a symbol at all" is higher
+  than 0.50; the number to improve is *class* precision, which is a fine-tuning concern, not a blocker.
+
+**Recommendation / what this unblocks.**
+- **Do NOT request Kaggle credentials for a from-scratch retrain to hit the recall goal — it's already met.**
+  The remaining work is (a) confirming the AGPL/dataset license terms for shipping (still the one open
+  gate), and (b) OPTIONALLY fine-tuning to ExtractIQ's own class taxonomy to sharpen class labels, if the
+  pipeline needs trustworthy per-symbol types rather than just localization.
+- Next integration step (task #9) is now viable: wrap this tiled-inference path as a detector the
+  ExtractIQ pipeline can call, mapping the 33 YOLOv5 classes → ExtractIQ's symbol vocabulary.
+- Artifacts: `experiments/yolo-symbol-detection/eval_pretrained.py` (bridge, committed) and
+  `pretrained_symbols.json` (183 detections, this run). Weights stay in git-ignored `raw/`.
+
+---
+
+## 2026-07-18 — Cleanup: removed stale Python bytecode cache
+
+Deleted `experiments/multiscale-detection/__pycache__/` (compiled `.pyc` files for `tune_hough.py`,
+`truth_data.py`, `score_iou.py`). Reason: build artifact, already covered by the parent repo's
+`.gitignore` (`__pycache__/`), never git-tracked, regenerated automatically on next import — zero
+information loss. No other files in `experiments/` were touched: each experiment folder has its own
+`FINDINGS.md`/`*_experiment.md` write-up and is actively referenced (by its own scripts, and in the
+case of `vision-flange-probe`, by this changelog), so none of it qualifies as unreferenced scratch.
+
+## 2026-07-18 — QA: reusable IoU precision/recall scorer + committed detector baseline
+
+**What was added.** `experiments/multiscale-detection/score_iou.py` — a small standalone scorer for the
+YOLO-detector migration. It imports `truth_data.py` (reuses `as_rect`, the truth lists, and the FP-zone
+helpers — no reinvention) and takes any detector symbols JSON (`{"ok":true,"symbols":[{type,bbox,confidence}]}`).
+It reports, per symbol group (balloons / valves / line-labels), recall & precision under **greedy one-to-one
+IoU matching** at **IoU>=0.2** and **IoU>=0.5**, plus in-region precision (denominator = detections whose
+centre falls in an annotated region, the only judgeable boxes) and FP-zone junk counts. The legacy
+generous centre-hit recall (`truth_data.hits`) is printed as a reference column so numbers stay comparable
+to the historical figures in `metrics.json`.
+
+**Why IoU on top of the existing centre-hit test.** `analyze_and_overlay.py` scores centre-in-either-rect,
+which measures localization, not box tightness — one giant box over a region scores as well as tight
+per-symbol boxes. A trained detector must be judged on the tighter question or the metric can be gamed.
+
+**Scorer self-validated** (inline checks, all pass): perfect detector → recall 1.000 / precision 1.000 at
+both thresholds; IoU math (half-x-overlap = 0.333, disjoint = 0.0); double-count → 1 TP + 1 FP, never 2 TPs;
+a 3x-wide box matches at 0.2 (IoU 0.33) but is correctly rejected at 0.5.
+
+**BASELINE established (classical-CV detector, committed outputs) — the number every future change is scored against:**
+
+| detector | balloons R (IoU>=0.2/0.5) | valves R (IoU) | valves R (centre-hit ref) | in-region precision | FP-zone junk |
+|---|---|---|---|---|---|
+| `baseline_symbols.json`   | 1.000 (8/8) | 0.000 (0/16) | 1/16 | 0.727 (8/11) | 3 |
+| `multiscale_symbols.json` | 1.000 (8/8) | 0.000 (0/16) | 5/16 | 0.571 (8/14) | 4 |
+
+**The honest signal this makes visible:** balloons are solved (8/8 even at IoU>=0.5). Valves are NOT —
+IoU-based valve recall is **0/16** on both detectors, because the classical detector's valve boxes are
+94–166 px wide against truth widths of 29–40 px. The generous centre-hit test's "5/16" is localization
+only; no valve box is actually the right size. This 0/16 is the bar the YOLO detector has to clear.
+Line-labels are correctly detected 0/7 (they are not symbols; any hit there would be a false positive).
+
+## 2026-07-16 — EXPERIMENT: targeted vision pass for untagged flanges (standalone, NOT integrated) + UI fix: connectivity badge now reflects backend reachability
+
+Two unrelated pieces of work in one session. The vision pass is a scoped experiment that touches no
+pipeline code. The UI fix is a genuine bug in the running app.
+
+### A. Vision-pass experiment (standalone — `experiments/vision-flange-probe/`)
+
+**What was asked:** test whether a targeted vision pass can recover the 34% structural untagged-register
+gap (35/103 rows unreachable by any text path). Test only; no integration. Full write-up in
+`experiments/vision-flange-probe/FINDINGS.md`, raw output in `results.json`, crops in `crops/`.
+
+**Ground truth located.** The real manager register — `P&ID data extraction/Context/Example P&ID output -
+Sent for AI 2.xlsx`, `Sheet2`, 103 rows — was found and read (it was not committed as data before; the
+34% finding lived only in prose here). Composition confirmed against it: the 16 `Tag=N/A` rows are exactly
+**13 Flange + 3 double-block-&-bleed monoflange**; the other 19 unrecoverable rows are flange serials
+`360.1.209…227` present in the register but printed nowhere on the drawing. `Reference equipment` on all
+16 is just "Seal Gas Super Heaters" — **no spatial locator**, so no shortcut to the flange positions.
+
+**What was run.** `probe.py` auto-derives candidate regions from OCR (step 1): every printed `FL` marker +
+DN-transition label, deduped. `detect_symbols.py` cannot find flanges (circles + valve polygons only), and
+the flange serials are not printed, so these printed anchors are the only automatic candidate source. Each
+region → crop (±190 px) → OpenAI `gpt-5.4-mini` vision → `{symbol_type, visible_text, confidence}`.
+**Authoritative run: 25 regions** (6 flange + 17 reducer after dedup + 2 controls).
+
+**Real numbers (full sweep, `results.json`).**
+- Flange type accuracy: **3/6 (50%)** — identical `25 FL` clusters typed "flange" in some crops, "valve"
+  in others. Reducer regions 0/17 typed "reducer" (called valve/PSV/instrument). Type output is noisy.
+- Text read: essentially every crop read the printed text — but that is just OCR, already available.
+- **Serial recovery: 0/25.** No crop produced a flange serial, because none is printed. Confirms the
+  structural ceiling: vision recovers `flange + DN`, never the register serial.
+- Mapping to the 35 GT rows (honest): only ~8 are *locatable* (the `FL` text markers); 27 have no printed
+  anchor and no distinctive glyph, so they cannot be cropped without solving detection first. Effective
+  recovery ≈ **4/35 correct type, 0/35 tag.**
+- False positives: instrument-balloon control missed (→pipe-only); blank control correct; reducers
+  routinely mis-typed as valves.
+- Cost/latency (measured): **332 in / ~25 out tokens, ≈$0.00013, 1.2–1.7 s per call**. Whole document:
+  **25 calls, $0.0033, ~30 s.** Production 10k docs ≈ **$33**. Cost is not the barrier. (Pricing assumed
+  $0.25/$2.00 per 1M in/out; token counts are real, rescale if pricing differs.)
+
+**Recommendation: do NOT pursue a vision-LLM flange pass to close this gap.**
+- It cannot recover the 19 serial-flanges (numbers aren't on the drawing — unrecoverable by *any* pass).
+- For the 16 N/A rows the best output is "flange, DN X, Tag=N/A", which is exactly what the human already
+  records — recoverable, but only if you can *locate* the flange first.
+- Re: the "cheap CV flange detector" idea — the flange has **no distinctive geometric glyph** here; it is
+  an `FL` text label + a pipe node, entangled with reducer bowties. A "line-pair across a pipe" heuristic
+  would be unreliable and fire on reducers. The cheapest real signal is the OCR `FL` token (free) — but
+  only 8 exist for ~32 flanges. **Localization, not classification or cost, is the true blocker.**
+
+### B. UI fix — connectivity badge (`src/main.tsx`)
+
+**Symptom (from user screenshot):** app at `127.0.0.1:5175` showed "Failed to fetch" / "No page rendered"
+while the header still showed a green **"Connected"** badge. **Root cause:** the badge's
+`checkConnectivity()` pings `gstatic.com/generate_204` — i.e. it measures *internet*, not the ExtractIQ
+backend. The backend (port 5174) was simply not running, so every API fetch failed, but the badge stayed
+green and hid that. (CORS was fine — it already echoes any `127.0.0.1:<port>` origin; the 5175 vs 5173
+drift was just stale Vite instances.)
+
+**Fix:** added `apiReachable` state driven by `refreshHealth()` (`/api/health`), added `refreshHealth` to
+the 30 s poll, and made the badge show **"API offline"** with an actionable tooltip
+(`start the backend with npm run dev`) whenever the backend is unreachable. Typecheck clean (`tsc
+--noEmit` exit 0). No backend/pipeline code changed. Verified the API layer directly: `/api/health`,
+CORS echo for origin 5175, and `/api/documents/file` all return 200 (`application/pdf`, 375 KB) — the PDF
+render path works once the backend is up.
+
+## 2026-07-16 — FULL APPLICATION AUDIT (diagnosis only — NO CODE CHANGED). Honest current-state assessment post-commit.
+
+Requested audit of the whole application as it stands now — not a history recap. Everything below was
+re-verified live against the committed tree today; confidence level is stated on every claim. **No source,
+tests, or config were modified by this task.**
+
+### 1. Git / commit state — CLEAN
+- `git status` = clean working tree. Branch `main`, HEAD `31e156d`. Nothing uncommitted, nothing to lose.
+- The repo has exactly **6 commits total**; the 5 above the baseline are all from today (2026-07-16
+  09:15–09:50), committing work done 07-14/07-15 plus today's vocab fix:
+  - `7a46021` feat: union/any-hit recovery in the multi-run review layer
+  - `7f7ce74` fix: repair tags before the gate; model self-rejection advisory not deleting (Phase 0 + repair-ordering)
+  - `abaf125` docs: second-collapse-mode verdict, union recovery, Phase-1.5 fixes
+  - `73824d5` fix: derive register Source type/subtype from tag function code
+  - `31e156d` docs: symbol-detection gap — the cap-raise is a trap
+- Note: `extractiq/.git.disabled` — the app is tracked by the PARENT repo, not its own. Fine, but worth knowing.
+
+### 2. Current real performance — VERIFIED reproducible without a fresh spend
+The scored tag path (`candidates.js`, `validation.js`) has **one commit in its history (the baseline)** —
+byte-identical to what the 2026-07-15 repair-ordering-only sweep measured. Today's later commits touch only
+unscored columns (vocab) and telemetry. **So the sweep numbers stand on the committed tree; no new live run
+was warranted (flagged and skipped to avoid API spend).**
+- **N=5 mean (committed config = Phase 0 + repair-ordering, balloon reverted): P 0.446, R 0.430, F1 0.437,
+  88 rows/run, 0/5 collapses.** Per-run range P 0.410–0.506, R 0.384–0.465. **Confidence: solid.**
+- **OCR ceiling: recall 0.651 vs the 86 tagged GT rows; 0.544 vs all 103.** Current recall 0.430 → **~0.221
+  recall is lost DOWNSTREAM of OCR** (balloon-partial + glyph-corruption yield loss). **Confidence: solid.**
+- **Collapse status: 0/10 across two balloon-reverted sweeps → "NOT REPRODUCED," not "fixed."** Root cause is
+  mechanism (a): on a collapse the LLM omits the `unknown`-category rows; the deterministic gate is not the
+  killer. The collapse was tied to the reverted balloon fix's enlarged candidate set (152→174). It is rare
+  now, NOT proven eliminated. **Confidence: mechanism solid; "cured" would be false.**
+
+### 3. Pipeline stage-by-stage health
+| Stage | State | Evidence / note |
+|---|---|---|
+| Page render | solid | 9 pages rendered on disk; no known issues |
+| OCR | solid, NOT the bottleneck | 83.6% hit-rate on text that exists; sequential + no coverage logging (DEBUG_MAP #13, low) |
+| Symbol detection | **known-broken (equipment); precision-capped (instruments)** | Only 2 CV detectors; zero pump/tank/compressor/HX shape detection. 80/page cap is binding but the clipped band is detector FALSE POSITIVES (552–1050 raw circles/page), so raising it is a precision-destroying trap (2026-07-16). |
+| Candidate generation | solid (balloon reverted) | balloon subset-search reverted; `candidates.js` = baseline |
+| LLM validation | plausible/working, cost-bearing | gpt-5.4-mini, temp 0; hard-capped 160 candidates. Self-rejection now advisory (Phase 0) — verified live keeping 39/45 unknown rows |
+| Deterministic gate | solid | `validation.js` byte-identical baseline; keeps 38–45 of 56–69 unknown rows, rejects only for legit reasons |
+| Duplicate merge | plausible; metric was disputed | geometric IoU merge; DEBUG_MAP #4 scorer-vs-code disagreement predates ground truth — needs a refresh pass |
+| Row mapping / vocab | touched today, tag-derived | Source type/subtype now from function code; six columns deliberately blank; **unscored** so no metric proof, only unit tests (117/117) |
+| Storage | solid | sqlite round-trips tested; `replaceDocumentProcessingData` clears derived rows only |
+| UI / review layer | plausible | union recovery + `recoveredByUnion` flag surfaced; not re-driven in a live browser this audit |
+
+### 4. Open issues, prioritized (consolidated; DEBUG_MAP is STALE — last verified 2026-07-12)
+- **P0 — Ground-truth labelling gap (DEBUG_MAP #1).** Only ONE document has a GT register (103 rows). Recall
+  is a number on exactly one drawing; generalisation is unmeasured.
+- **P0 — Symbol/equipment detection (#5).** The real recall lever AND the honest fix is detector precision +
+  new equipment detectors, which needs live-CV tuning, not a blind edit. Deferred on purpose.
+- **P1 — NVIDIA path 100% broken (#3).** `extra_body`/`chat_template_kwargs` STILL at `openaiValidation.js:212`
+  (a Python-SDK idiom sent raw over fetch → 400). Confirmed present today. `skipped` STILL soft-warns
+  (`pipeline.js:130`) — recommendation to make it a hard error NOT done. `temperature: 0.2` on NVIDIA (#8) also live.
+- **P1 — 34% structural untagged-register gap.** 19 flange numeric tags never printed on the drawing + 16
+  `Tag=N/A` flanges/monoflanges = 35/103 unreachable by ANY text path. Needs symbol detection + numbering.
+- **P2 — Vocabulary/schema mismatch (partially addressed today).** F/V/Vi/Vs Source-type codes now derived;
+  subtype taxonomy derived for known function codes; flange subtypes + six constant columns still blank by design.
+- **P2 — Confidence thresholds are uncalibrated magic numbers (#10), methane enum has 4 copies (#7),
+  no `max_output_tokens` (#12), OCR coverage logging missing (#13).** All small, all open.
+- **STALE-DOC FLAG:** DEBUG_MAP #9 (demo fallback) reads "Not fixed / still reachable" but
+  `buildDemoExtraction()` was **DELETED** — `index.js` now fails loudly with no key. Row is WRONG and needs closing.
+  DEBUG_MAP as a whole predates the ground-truth era and needs a re-verification pass.
+- **TODO/FIXME in code: zero.** Clean.
+
+### 5. Test suite — 117/117 pass, build clean
+Real mutation-tested regression tests (proven to catch a specific bug): `tagRepair`, `registerVocabulary`
+(mutation-verified 6/6), `reviewAgreement`/`ocrYieldFixes` (union + repair-ordering, mutation-verified),
+`modelSelfRejection`, `registerMembership`, `duplicateMerge`. Behaviour-only (assert current output, no
+mutation proof): parts of `storage`, `coordinates`, `confidence`, `candidates`, `stages`. **No integration
+test drives a real /process end to end** — the live sweeps are the only integration signal and they are manual + paid.
+
+### 6. Cost — no tracking data exists (best-effort estimate)
+No cost/token ledger in the repo. **OpenAI gpt-5.4-mini spend is small** — order **$5–25** total: mini pricing,
+~200–300 documented `/process` runs (23-run baseline pass, several N=5 sweeps, 30-run stability measurements),
+~25K tokens each. **The dominant, unmeasured cost is Claude Code agent tokens** over 33 active days
+(2026-06-13 → today) of Opus-heavy multi-file diagnosis — genuinely not quantifiable without session token logs.
+Burn rate is bounded by the pattern: expensive work is human-gated live sweeps, and those are used sparingly
+and flagged before spending. That discipline is holding.
+
+### 7. Path to local model — FAR
+Seed label store = `candidate_agreement_labels`: **29 rows, from a SINGLE document, all created 2026-07-12.**
+High-agreement multi-run labels, good quality per row, but the volume is ~2 orders of magnitude short of even a
+fine-tune, and single-document coverage means zero diversity. **Honest verdict: not usable for model training in
+any form today** — it is a proof-of-mechanism for the labelling pipeline, not a dataset. The blocker is the same
+as #1: labelling throughput.
+
+### 8. Overall verdict
+- **Closer to production-ready than the last audit? Marginally, on TRUST — not on accuracy.** The wins are the
+  silent-failure closures (self-rejection hard-delete, demo fabrication, repair-before-gate) and the honesty
+  infrastructure (mutation tests, ground-truth scorer, union recovery). Measured accuracy (P 0.45 / R 0.43 on one
+  document) is essentially where it was after Phase 0 — the regression was found and reverted, net motion ≈ 0.
+- **Single biggest remaining risk: generalisation is unmeasured.** Every accuracy number lives on ONE drawing.
+  The pipeline could be materially worse on the other 7 documents and nothing would currently detect it.
+- **Single most valuable next step: close the ground-truth gap (#1) on 2–3 more documents (region-level labelling).**
+  It unblocks #2/#5/#10/#11, converts "works on one drawing" into a real measurement, and is the only thing that
+  turns the seed-label path from a demo into a dataset. It is human labelling effort, not code — which is exactly
+  why it keeps being deferred, and exactly why it is now the top of the list.
+
+Raw evidence: `git log/status`, `npm test` (117/117), `npm run build` (clean), live `grep` of NVIDIA/demo paths,
+sqlite counts on `data/extractiq.sqlite`. No live LLM sweep run (deliberately, to avoid spend).
+
+---
+
 ## 2026-07-16 — Symbol-detection gap investigated with LIVE evidence: the obvious "raise the 80-cap" fix is a TRAP. Diagnosis only — no detector code changed, on purpose.
 
 Investigated the symbol-detection gap (ranked the #1 recall lever in the 2026-07-12 diagnosis). Ran the

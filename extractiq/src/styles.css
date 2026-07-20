@@ -1359,6 +1359,11 @@ button:disabled svg,
   background: rgba(220, 38, 38, 0.08);
 }
 
+.debug-box.symbol {
+  border-color: rgba(249, 115, 22, 0.9);
+  background: rgba(249, 115, 22, 0.1);
+}
+
 .debug-overlay-menu {
   position: relative;
 }
@@ -1478,6 +1483,7 @@ button:disabled svg,
 .layer-dot.grid { background: #64748b; }
 .layer-dot.confidence { background: #d97706; }
 .layer-dot.reasons { background: #f59e0b; }
+.layer-dot.symbol { background: #f97316; }
 
 @keyframes bboxPulse {
   0% {

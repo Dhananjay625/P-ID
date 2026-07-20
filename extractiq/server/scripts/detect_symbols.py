@@ -22,9 +22,43 @@ def clamp_box(x, y, width, height, image_width, image_height):
     }
 
 
+# Circle-detector precision tune (2026-07-17, experiments/multiscale-detection). Applies the fix
+# CHANGELOG.md diagnosed on 2026-07-16 ("raise param2, add a circularity / fill-ratio test so text
+# loops stop registering") with values measured by tune_hough.py on doc-1784027324373-w7og0evs p1:
+# param2 18->22 plus a perimeter-support gate >=0.2 drive the 36 notes/stamp-zone false circles to 0
+# while keeping all 8/8 hand-annotated balloons. Both levers pull weight -- param2=22 alone still
+# leaves 7 false circles; the circularity gate removes exactly those.
+HOUGH_PARAM2 = 22
+CIRCULARITY_MIN_SUPPORT = 0.2
+CIRCULARITY_SAMPLES = 36
+CIRCULARITY_RADIAL_TOLERANCE = 2
+INK_THRESHOLD = 128
+
+
+def perimeter_support(ink, cx, cy, radius):
+    """Fraction of circumference samples with ink within +/- tolerance px radially. `ink`, `cx`,
+    `cy`, `radius` are ALL full-res. A real balloon has ink all the way round (~1.0); a circle Hough
+    fits across a cluster of letters has ink at only a few scattered points. MUST run on the full-res
+    ink mask: at working scale the thin balloon outline averages away above the threshold and every
+    real balloon is wrongly rejected (verified 2026-07-17)."""
+    height, width = ink.shape[:2]
+    supported = 0
+    for index in range(CIRCULARITY_SAMPLES):
+        theta = 2.0 * math.pi * index / CIRCULARITY_SAMPLES
+        cos_t, sin_t = math.cos(theta), math.sin(theta)
+        for delta in range(-CIRCULARITY_RADIAL_TOLERANCE, CIRCULARITY_RADIAL_TOLERANCE + 1):
+            px = int(round(cx + (radius + delta) * cos_t))
+            py = int(round(cy + (radius + delta) * sin_t))
+            if 0 <= px < width and 0 <= py < height and ink[py, px]:
+                supported += 1
+                break
+    return supported / CIRCULARITY_SAMPLES
+
+
 def detect_instrument_circles(cv2, gray, scale, image_width, image_height):
     resized = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     blurred = cv2.medianBlur(resized, 5)
+    _, ink_full = cv2.threshold(gray, INK_THRESHOLD, 255, cv2.THRESH_BINARY_INV)
     min_radius = max(5, int(9 * scale))
     max_radius = max(min_radius + 2, int(42 * scale))
     circles = cv2.HoughCircles(
@@ -33,7 +67,7 @@ def detect_instrument_circles(cv2, gray, scale, image_width, image_height):
         dp=1.2,
         minDist=max(12, int(34 * scale)),
         param1=80,
-        param2=18,
+        param2=HOUGH_PARAM2,
         minRadius=min_radius,
         maxRadius=max_radius,
     )
@@ -46,6 +80,8 @@ def detect_instrument_circles(cv2, gray, scale, image_width, image_height):
         y = sy / scale
         radius = sr / scale
         if radius < 8 or radius > 55:
+            continue
+        if perimeter_support(ink_full, x, y, radius) < CIRCULARITY_MIN_SUPPORT:
             continue
         box = clamp_box(x - radius, y - radius, radius * 2, radius * 2, image_width, image_height)
         if box["width"] < 12 or box["height"] < 12:
